@@ -1,0 +1,9 @@
+{
+  "name": "@reconplus/contracts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@reconplus/money": "*",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@reconplus/observability",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pino": "10.4.0"
+  }
+}
