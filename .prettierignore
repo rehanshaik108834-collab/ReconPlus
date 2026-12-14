@@ -1,0 +1,7 @@
+package-lock.json
+**/package-lock.json
+.secrets/
+RECONPLUS-DESIGN.md
+coverage/
+dist/
+.env*

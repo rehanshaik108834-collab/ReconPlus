@@ -1,0 +1,62 @@
+{
+  "name": "reconplus",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
+  },
+  "scripts": {
+    "load:smoke": "node infra/secrets.mjs && node tests/load/run.mjs smoke",
+    "load:burst": "node infra/secrets.mjs && node tests/load/run.mjs burst",
+    "load:test": "node infra/secrets.mjs && node tests/load/run.mjs full",
+    "load:report": "node tests/load/report.mjs",
+    "console:build": "npm run build -w apps/console",
+    "console:up": "npm run ops:up",
+    "console:test": "node infra/secrets.mjs && node tests/console/run.mjs",
+    "ops:test": "node infra/secrets.mjs && node tests/ops/run.mjs",
+    "ops:up": "npm run recon:up && docker compose --profile demo up --wait --wait-timeout 180 ops-api ops-events",
+    "recon:test": "node infra/secrets.mjs && node tests/reconciliation/run.mjs",
+    "recon:up": "npm run ledger:up && docker compose --profile demo up --wait --wait-timeout 180 recon recon-events",
+    "refunds:test": "node infra/secrets.mjs && node tests/refunds/run.mjs",
+    "ledger:scenario": "node infra/secrets.mjs && node tests/recovery/run.mjs --ledger",
+    "ledger:test": "node infra/secrets.mjs && node tests/ledger/run.mjs",
+    "ledger:up": "npm run webhooks:up && docker compose --profile demo up --wait --wait-timeout 180 ledger ledger-events",
+    "recovery:test": "node infra/secrets.mjs && node tests/recovery/run.mjs",
+    "payments:up": "npm run webhooks:up",
+    "webhooks:up": "node infra/secrets.mjs && docker compose build migrate && docker compose --profile demo build webhook-intake payments chaos-gateway && docker compose --profile demo up --wait --wait-timeout 180 payments chaos-gateway webhook-intake intake-events payment-events",
+    "webhooks:test": "node infra/secrets.mjs && node tests/webhooks/run.mjs",
+    "payments:test": "node infra/secrets.mjs && node tests/payments/run.mjs",
+    "gateway:up": "node infra/secrets.mjs && docker compose --profile demo up --build --wait --wait-timeout 180 chaos-gateway",
+    "gateway:test": "node infra/secrets.mjs && node tests/gateway/run.mjs",
+    "infra:up": "node infra/secrets.mjs && docker compose up --build --wait --wait-timeout 180",
+    "infra:down": "docker compose --profile demo down",
+    "infra:migrate": "docker compose run --rm --no-deps migrate",
+    "infra:test": "node tests/integration/infrastructure.mjs",
+    "shared:test": "docker compose run --build --rm --no-deps shared-test",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier . --check",
+    "format": "prettier . --write",
+    "typecheck": "tsc --noEmit && tsc -p apps/console",
+    "test": "vitest run",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "eslint": "10.17.0",
+    "express": "5.3.0",
+    "fast-check": "4.11.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
