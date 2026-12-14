@@ -1,0 +1,7 @@
+**
+!package.json
+!package-lock.json
+!apps/*/package.json
+!apps/chaos-gateway/src/*.js
+!packages/*/package.json
+!packages/*/*.js

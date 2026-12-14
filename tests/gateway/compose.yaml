@@ -1,0 +1,23 @@
+services:
+  test-receiver:
+    networks:
+      default:
+        aliases: [webhook-intake]
+    image: reconplus-gateway:local
+    pull_policy: never
+    command: ['node', 'tests/gateway/receiver.mjs']
+    volumes:
+      - ./tests/gateway:/work/tests/gateway:ro
+    secrets:
+      [gateway_admin, gateway_client, gateway_card, gateway_upi, simulator]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4002/").then(r=>process.exit(r.ok?0:1))',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
