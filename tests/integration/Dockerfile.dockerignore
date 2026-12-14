@@ -1,0 +1,7 @@
+**
+!package.json
+!package-lock.json
+!apps/*/package.json
+!packages/*/package.json
+!packages/*/*.js
+!tests/integration/shared.mjs

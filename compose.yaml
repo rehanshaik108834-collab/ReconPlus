@@ -1,0 +1,383 @@
+name: reconplus
+x-worker: &worker
+  image: reconplus-events:local
+  platform: linux/amd64
+  pull_policy: never
+  profiles: [demo]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redpanda:
+      condition: service_healthy
+  healthcheck:
+    test: ['CMD', 'test', '-f', '/tmp/worker-ready']
+    interval: 3s
+    retries: 30
+  stop_grace_period: 40s
+services:
+  ops-events:
+    <<: *worker
+    command: ['node', 'infra/events.mjs', 'ops']
+    secrets: [ops]
+  ops-api:
+    profiles: [demo]
+    platform: linux/amd64
+    image: reconplus-events:local
+    pull_policy: never
+    command: ['node', 'apps/ops-api/src/server.js']
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: ops-api
+      PORT: '4000'
+      OPS_ORIGIN: 'http://127.0.0.1:${OPS_PORT:-4000}'
+      DEMO_CONTROLS: 'true'
+    ports: ['127.0.0.1:${OPS_PORT:-4000}:4000']
+    secrets:
+      [
+        ops,
+        demo_bursts,
+        merchant_token,
+        payments_insights,
+        intake_insights,
+        ledger_reader,
+        ledger_recovery,
+        recon_reader,
+        recon_operator,
+        recon_finance,
+        recon_recovery,
+        recovery_token,
+        gateway_admin,
+      ]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4000/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 40s
+  recon-events:
+    <<: *worker
+    command: ['node', 'infra/events.mjs', 'recon']
+    secrets: [recon]
+  recon:
+    profiles: [demo]
+    platform: linux/amd64
+    image: reconplus-events:local
+    pull_policy: never
+    command: ['node', 'apps/reconciliation/src/server.js']
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: recon
+      PORT: '4004'
+    secrets:
+      [
+        recon,
+        recon_reader,
+        recon_finance,
+        recon_operator,
+        recon_recovery,
+        movement_controls,
+      ]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4004/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 40s
+  ledger-events:
+    <<: *worker
+    command: ['node', 'infra/events.mjs', 'ledger']
+    secrets: [ledger]
+  ledger:
+    profiles: [demo]
+    platform: linux/amd64
+    image: reconplus-events:local
+    pull_policy: never
+    command: ['node', 'apps/ledger/src/server.js']
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: ledger
+      PORT: '4003'
+    secrets: [ledger, ledger_reader, ledger_recovery, capture_controls]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4003/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 30s
+  intake-events:
+    <<: *worker
+    command: ['node', 'infra/events.mjs', 'intake']
+    secrets: [intake]
+  payment-events:
+    <<: *worker
+    environment:
+      NODE_ENV: development
+      DEMO_CONTROLS: 'true'
+    command: ['node', 'infra/events.mjs', 'payments']
+    secrets: [payments, gateway_client]
+  webhook-intake:
+    profiles: [demo]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: apps/webhook-intake/Dockerfile
+    image: reconplus-events:local
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: webhook-intake
+      PORT: '4002'
+    secrets: [intake, gateway_upi, gateway_card, intake_insights]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4002/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 30s
+  payments:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: apps/payments/Dockerfile
+    image: reconplus-payments:local
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: payments
+      PORT: '4001'
+      DEMO_CONTROLS: 'true'
+    secrets:
+      [
+        payments,
+        demo_bursts,
+        gateway_client,
+        recovery_token,
+        capture_controls,
+        movement_controls,
+        payments_insights,
+      ]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4001/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 40s
+  chaos-gateway:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: apps/chaos-gateway/Dockerfile
+    image: reconplus-gateway:local
+    environment:
+      NODE_ENV: development
+      SIMULATOR_ENABLED: 'true'
+      SERVICE_NAME: chaos-gateway
+      PORT: '4005'
+    secrets:
+      [simulator, gateway_client, gateway_admin, gateway_upi, gateway_card]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4005/health/ready").then(r=>process.exit(r.ok?0:1))',
+        ]
+      start_period: 30s
+      start_interval: 3s
+      interval: 15s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 30s
+
+  shared-test:
+    profiles: [test]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: tests/integration/Dockerfile
+    secrets: [postgres]
+    volumes:
+      - ./infra/postgres:/migrations:ro
+
+  postgres:
+    image: postgres:19-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [postgres]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    platform: linux/amd64
+    build: ./infra/tools
+    image: reconplus-tools:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./.secrets:/run/secrets:ro
+      - ./infra/postgres:/migrations:ro
+      - ./apps/chaos-gateway/migrations:/simulator-migrations:ro
+      - ./apps/payments/migrations:/payments-migrations:ro
+      - ./apps/webhook-intake/migrations:/intake-migrations:ro
+      - ./apps/ledger/migrations:/ledger-migrations:ro
+      - ./apps/reconciliation/migrations:/recon-migrations:ro
+      - ./apps/ops-api/migrations:/ops-migrations:ro
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2@sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --smp
+      - '1'
+      - --memory
+      - 1G
+      - --kafka-addr
+      - 0.0.0.0:9092
+      - --advertise-kafka-addr
+      - redpanda:9092
+    volumes:
+      - brokerdata:/var/lib/redpanda/data
+    healthcheck:
+      test: ['CMD', 'rpk', 'cluster', 'health', '--exit-when-healthy']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  console:
+    image: docker.redpanda.com/redpandadata/console:v3.15.0@sha256:aa055a971965606f89c00cc2367e38c95f93f0cb3a4ff96701cbb117af8e23f8
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - '127.0.0.1:${CONSOLE_PORT:-18080}:8080'
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      REDPANDA_ADMINAPI_ENABLED: 'true'
+      REDPANDA_ADMINAPI_URLS: http://redpanda:9644
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/admin/health']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+secrets:
+  ops:
+    file: ./.secrets/ops
+  payments_insights:
+    file: ./.secrets/payments_insights
+  intake_insights:
+    file: ./.secrets/intake_insights
+  recon:
+    file: ./.secrets/recon
+  recon_reader:
+    file: ./.secrets/recon_reader
+  recon_finance:
+    file: ./.secrets/recon_finance
+  recon_operator:
+    file: ./.secrets/recon_operator
+  recon_recovery:
+    file: ./.secrets/recon_recovery
+  movement_controls:
+    file: ./.secrets/movement_controls
+  ledger:
+    file: ./.secrets/ledger
+  ledger_reader:
+    file: ./.secrets/ledger_reader
+  ledger_recovery:
+    file: ./.secrets/ledger_recovery
+  capture_controls:
+    file: ./.secrets/capture_controls
+  recovery_token:
+    file: ./.secrets/recovery_token
+  intake:
+    file: ./.secrets/intake
+  payments:
+    file: ./.secrets/payments
+  merchant_token:
+    file: ./.secrets/merchant_token
+  demo_bursts:
+    file: ./.secrets/demo_bursts
+  simulator:
+    file: ./.secrets/simulator
+  gateway_client:
+    file: ./.secrets/gateway_client
+  gateway_admin:
+    file: ./.secrets/gateway_admin
+  gateway_upi:
+    file: ./.secrets/gateway_upi
+  gateway_card:
+    file: ./.secrets/gateway_card
+  postgres:
+    file: ./.secrets/postgres
+volumes:
+  pgdata:
+  brokerdata:

@@ -1,0 +1,12 @@
+{
+  "name": "@reconplus/infra-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.1",
+    "pg": "8.23.1"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
+  }
+}
