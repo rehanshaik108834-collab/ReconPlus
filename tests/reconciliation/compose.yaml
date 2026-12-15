@@ -1,0 +1,18 @@
+services:
+  recon-test:
+    image: reconplus-events:local
+    pull_policy: never
+    volumes:
+      - ./tests/reconciliation:/work/tests/reconciliation:ro
+      - ./tests/ledger:/work/tests/ledger:ro
+    secrets:
+      [
+        recon,
+        ledger,
+        ledger_reader,
+        merchant_token,
+        gateway_admin,
+        recon_finance,
+        recon_operator,
+        recon_reader,
+      ]
