@@ -1,0 +1,30 @@
+services:
+  payments:
+    environment:
+      NODE_ENV: test
+  gateway-proxy:
+    image: reconplus-payments:local
+    pull_policy: never
+    command: ['node', 'tests/payments/proxy.mjs']
+    volumes:
+      - ./tests/payments:/work/tests/payments:ro
+    secrets: [gateway_admin]
+  recovery-test:
+    platform: linux/amd64
+    image: reconplus-events:local
+    pull_policy: never
+    volumes:
+      - ./tests/recovery:/work/tests/recovery:ro
+    secrets:
+      [
+        merchant_token,
+        recovery_token,
+        ledger_reader,
+        intake,
+        payments,
+        payments_migrator,
+        gateway_client,
+      ]
+secrets:
+  payments_migrator:
+    file: ./.secrets/payments_migrator
