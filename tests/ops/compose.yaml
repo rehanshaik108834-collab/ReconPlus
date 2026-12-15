@@ -1,0 +1,33 @@
+services:
+  ops-api:
+    ports: !reset []
+    environment:
+      OPS_ORIGIN: http://127.0.0.1:4000
+  ops-test:
+    image: reconplus-events:local
+    pull_policy: never
+    volumes:
+      - ./tests/ops:/work/tests/ops:ro
+      - ./tests/ledger:/work/tests/ledger:ro
+    secrets:
+      [
+        ops,
+        ops_migrator,
+        ops_viewer,
+        ops_operator,
+        ops_finance,
+        ops_admin,
+        merchant_token,
+        gateway_upi,
+      ]
+secrets:
+  ops_migrator:
+    file: ./.secrets/ops_migrator
+  ops_viewer:
+    file: ./.secrets/ops_viewer
+  ops_operator:
+    file: ./.secrets/ops_operator
+  ops_finance:
+    file: ./.secrets/ops_finance
+  ops_admin:
+    file: ./.secrets/ops_admin

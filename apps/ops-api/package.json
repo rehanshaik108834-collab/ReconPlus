@@ -1,0 +1,16 @@
+{
+  "name": "@reconplus/ops-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@reconplus/contracts": "*",
+    "@reconplus/messaging": "*",
+    "@reconplus/observability": "*",
+    "express": "5.3.0",
+    "socket.io": "4.8.4",
+    "zod": "4.6.7"
+  }
+}
