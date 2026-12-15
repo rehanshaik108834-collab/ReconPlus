@@ -1,0 +1,42 @@
+services:
+  webhook-intake:
+    command:
+      [
+        'node',
+        '--import',
+        './tests/webhooks/interrupt.mjs',
+        'apps/webhook-intake/src/server.js',
+      ]
+    volumes:
+      - ./tests/webhooks:/work/tests/webhooks:ro
+  payments:
+    environment:
+      NODE_ENV: test
+  gateway-proxy:
+    image: reconplus-payments:local
+    pull_policy: never
+    command: ['node', 'tests/payments/proxy.mjs']
+    volumes:
+      - ./tests/payments:/work/tests/payments:ro
+      - ./tests/webhooks:/work/tests/webhooks:ro
+    secrets:
+      [
+        gateway_admin,
+        merchant_token,
+        payments,
+        intake,
+        simulator,
+        gateway_upi,
+        gateway_card,
+      ]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4005/test/state").then(r=>process.exit(r.ok?0:1))',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!apps/*/package.json
+!apps/console/index.html
+!apps/console/vite.config.mjs
+!apps/console/tsconfig.json
+!apps/console/src/**
+!apps/payments/src/*.js
+!apps/ledger/src/*.js
+!apps/reconciliation/src/*.js
+!apps/ops-api/src/*.js
+!infra/tools/argon.mjs
+!apps/webhook-intake/src/*.js
+!packages/*/package.json
+!packages/*/*.js
+!infra/events.mjs
