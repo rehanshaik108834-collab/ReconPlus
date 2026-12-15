@@ -1,0 +1,9 @@
+services:
+  ledger-test:
+    platform: linux/amd64
+    image: reconplus-events:local
+    pull_policy: never
+    volumes:
+      - ./tests/ledger:/work/tests/ledger:ro
+    secrets:
+      [ledger, ledger_reader, ledger_recovery, merchant_token, capture_controls]

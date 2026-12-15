@@ -1,0 +1,16 @@
+{
+  "name": "@reconplus/ledger",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@reconplus/contracts": "*",
+    "@reconplus/messaging": "*",
+    "@reconplus/money": "*",
+    "@reconplus/observability": "*",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  }
+}
