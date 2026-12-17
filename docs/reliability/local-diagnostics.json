@@ -1,0 +1,559 @@
+{
+  "project": "reconplus-load-f0f4382b-425a-47b8-b4d8-ebe596fa8213",
+  "classification": "Interrupted benchmark with separate diagnostics on retained data",
+  "passed": false,
+  "issues": [
+    "Sustained workload interrupted",
+    "Initial diagnostic burst exceeded 300 ms p95",
+    "Diagnostic soak interrupted",
+    "Callback attempts exhausted: 1",
+    "Lookup recoveries with a receipt: 12"
+  ],
+  "originalEnvironment": {
+    "host": {
+      "engine": "29.6.1",
+      "cpu": 16,
+      "memory": 8168267776
+    },
+    "images": [
+      {
+        "service": "chaos-gateway",
+        "image": "reconplus-gateway:local",
+        "id": "sha256:350d56b1c422c50df72341996b5081b5e44719987367ad3f99208b3f0de488fe",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "intake-events",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "ledger",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "ledger-events",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "ops-api",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-7",
+        "memory": 268435456
+      },
+      {
+        "service": "ops-api",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-7",
+        "memory": 268435456
+      },
+      {
+        "service": "ops-events",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "payment-events",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "payments",
+        "image": "reconplus-payments:local",
+        "id": "sha256:5ec0dc04b2295ba7bcfb6fe4cd774026883eebaf7a2f05dee0c749f4155410a0",
+        "cpus": 0,
+        "cpuSet": "0-7",
+        "memory": 268435456
+      },
+      {
+        "service": "payments",
+        "image": "reconplus-payments:local",
+        "id": "sha256:5ec0dc04b2295ba7bcfb6fe4cd774026883eebaf7a2f05dee0c749f4155410a0",
+        "cpus": 0,
+        "cpuSet": "0-7",
+        "memory": 268435456
+      },
+      {
+        "service": "postgres",
+        "image": "postgres:19-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241",
+        "id": "sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 1342177280
+      },
+      {
+        "service": "recon",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "recon-events",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      },
+      {
+        "service": "redpanda",
+        "image": "docker.redpanda.com/redpandadata/redpanda:v26.3.2@sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd",
+        "id": "sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 1342177280
+      },
+      {
+        "service": "webhook-intake",
+        "image": "reconplus-events:local",
+        "id": "sha256:b22ba7c9d510cfc15faa367e7afebd9542b007997a7d3379db12c9e73ea0696f",
+        "cpus": 0,
+        "cpuSet": "0-3",
+        "memory": 268435456
+      }
+    ],
+    "postgres": {
+      "checkpoint_timeout": "15min",
+      "commit_delay": "400",
+      "commit_siblings": "1",
+      "fsync": "on",
+      "full_page_writes": "on",
+      "max_wal_size": "2GB",
+      "shared_buffers": "384MB",
+      "synchronous_commit": "on",
+      "wal_compression": "zstd",
+      "wal_init_zero": "on",
+      "wal_sync_method": "fdatasync"
+    },
+    "topics": "NAME                         PARTITIONS  REPLICAS\nreconplus.clearing.v1        3           1\nreconplus.dlq.v1             3           1\nreconplus.ledger.v1          3           1\nreconplus.payments.v1        3           1\nreconplus.reconciliation.v1  3           1\nreconplus.webhooks.v1        3           1\n",
+    "node": "v26.15.0"
+  },
+  "initialSmoke": {
+    "stage": "smoke",
+    "requested": 1000,
+    "admitted": 1000,
+    "committed": 1000,
+    "peakConcurrent": 3,
+    "errors": {},
+    "schedulePauseMs": 0,
+    "errorPercent": 0,
+    "callbackErrors": 0,
+    "callbackRepeats": 0,
+    "wallSeconds": 40.52,
+    "sendSeconds": 40,
+    "drainSeconds": 0.53,
+    "acceptedPerSec": 25,
+    "completedPerSec": 24.67,
+    "completedAtEnd": 993,
+    "admissionMs": {
+      "n": 1000,
+      "p50": 10.18,
+      "p95": 48.33,
+      "p99": 71.88,
+      "max": 139.16
+    },
+    "callbackMs": {
+      "n": 1000,
+      "p50": 6.74,
+      "p95": 32.81,
+      "p99": 63.01,
+      "max": 231.13
+    },
+    "journalMs": {
+      "n": 1000,
+      "p50": 81,
+      "p95": 332,
+      "p99": 554,
+      "max": 689
+    },
+    "scheduleSlipMs": {
+      "n": 1000,
+      "p50": 0,
+      "p95": 0.77,
+      "p99": 3.37,
+      "max": 11.21
+    },
+    "sampleCount": 5,
+    "missedSamples": 0,
+    "maxSampledPending": 10,
+    "maxSampledPendingAgeSeconds": 0.44,
+    "maxSampledWaitingLocks": 0,
+    "issues": []
+  },
+  "afterInterruptedSustained": {
+    "duplicates": {
+      "stage": "duplicates",
+      "workers": 20,
+      "requests": 1000,
+      "ms": 2239.26,
+      "ackMs": {
+        "n": 1000,
+        "p50": 38.07,
+        "p95": 81.39,
+        "p99": 130.63,
+        "max": 165.66
+      },
+      "extraReceipts": 0,
+      "extraJournals": 0
+    },
+    "controls": {
+      "payments": 8251,
+      "receipts": 8251,
+      "dropped": 0,
+      "exhausted": 0,
+      "acknowledged": 8251,
+      "recovered": 7,
+      "recoveredDrops": 0,
+      "recoveredWithReceipt": 7,
+      "duplicates": "1002",
+      "conflicts": 0,
+      "imports": 0,
+      "importDigest": "643d5437104296e21d906ecb15b2c96ad278f20cfc4af53b12bb6069bd853726",
+      "auditEvents": 0,
+      "auditDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "journals": 16502,
+      "grossPaise": "494560211",
+      "debitPaise": "506232011",
+      "creditPaise": "506232011",
+      "driftPaise": "0",
+      "journalDigest": "8ee92a4e93a684f4a5198ca3b729ff6bcdd5ba6d6794adae3bd05dd3dfff4b02"
+    },
+    "smoke": {
+      "stage": "smoke",
+      "requested": 1000,
+      "admitted": 1000,
+      "committed": 1000,
+      "peakConcurrent": 8,
+      "errors": {},
+      "schedulePauseMs": 0,
+      "errorPercent": 0,
+      "callbackErrors": 0,
+      "callbackRepeats": 0,
+      "wallSeconds": 40.55,
+      "sendSeconds": 40,
+      "drainSeconds": 0.54,
+      "acceptedPerSec": 25,
+      "completedPerSec": 24.67,
+      "completedAtEnd": 993,
+      "admissionMs": {
+        "n": 1000,
+        "p50": 10.94,
+        "p95": 52.81,
+        "p99": 92.24,
+        "max": 320.21
+      },
+      "callbackMs": {
+        "n": 1000,
+        "p50": 6.91,
+        "p95": 26.35,
+        "p99": 43.21,
+        "max": 75.09
+      },
+      "journalMs": {
+        "n": 1000,
+        "p50": 82,
+        "p95": 256,
+        "p99": 383,
+        "max": 682
+      },
+      "scheduleSlipMs": {
+        "n": 1000,
+        "p50": 0,
+        "p95": 1.23,
+        "p99": 5.95,
+        "max": 15.31
+      },
+      "sampleCount": 5,
+      "missedSamples": 0,
+      "maxSampledPending": 9,
+      "maxSampledPendingAgeSeconds": 0.36,
+      "maxSampledWaitingLocks": 0,
+      "issues": []
+    },
+    "burst": {
+      "stage": "burst",
+      "requested": 100,
+      "admitted": 100,
+      "committed": 100,
+      "peakConcurrent": 100,
+      "errors": {},
+      "schedulePauseMs": 0,
+      "errorPercent": 0,
+      "callbackErrors": 0,
+      "callbackRepeats": 0,
+      "wallSeconds": 2.23,
+      "sendSeconds": 0.62,
+      "drainSeconds": 1.61,
+      "acceptedPerSec": 161.29,
+      "completedPerSec": 44.84,
+      "completedAtEnd": 1,
+      "admissionMs": {
+        "n": 100,
+        "p50": 351.28,
+        "p95": 521.6,
+        "p99": 617.17,
+        "max": 617.58
+      },
+      "callbackMs": {
+        "n": 100,
+        "p50": 8.77,
+        "p95": 20.49,
+        "p99": 38.68,
+        "max": 57.27
+      },
+      "journalMs": {
+        "n": 100,
+        "p50": 194,
+        "p95": 283,
+        "p99": 321,
+        "max": 349
+      },
+      "scheduleSlipMs": {
+        "n": 100,
+        "p50": 0.51,
+        "p95": 0.63,
+        "p99": 0.64,
+        "max": 0.64
+      },
+      "sampleCount": 2,
+      "missedSamples": 0,
+      "maxSampledPending": 99,
+      "maxSampledPendingAgeSeconds": 0.55,
+      "maxSampledWaitingLocks": 0,
+      "issues": ["admission p95 reached or exceeded 300 ms"]
+    }
+  },
+  "separateCpuAssignments": {
+    "apiAndDriver": "0-7",
+    "postgres": "8-11",
+    "otherServices": "12-15",
+    "smoke": {
+      "stage": "smoke",
+      "requested": 1000,
+      "admitted": 1000,
+      "committed": 1000,
+      "peakConcurrent": 6,
+      "errors": {},
+      "schedulePauseMs": 0,
+      "errorPercent": 0,
+      "callbackErrors": 0,
+      "callbackRepeats": 0,
+      "wallSeconds": 40.52,
+      "sendSeconds": 40,
+      "drainSeconds": 0.52,
+      "acceptedPerSec": 25,
+      "completedPerSec": 24.68,
+      "completedAtEnd": 994,
+      "admissionMs": {
+        "n": 1000,
+        "p50": 11.96,
+        "p95": 44.45,
+        "p99": 121.28,
+        "max": 330.08
+      },
+      "callbackMs": {
+        "n": 1000,
+        "p50": 7.32,
+        "p95": 25.82,
+        "p99": 46.57,
+        "max": 100.02
+      },
+      "journalMs": {
+        "n": 1000,
+        "p50": 79,
+        "p95": 208,
+        "p99": 307,
+        "max": 651
+      },
+      "scheduleSlipMs": {
+        "n": 1000,
+        "p50": 0,
+        "p95": 1.75,
+        "p99": 6.65,
+        "max": 31.43
+      },
+      "sampleCount": 5,
+      "missedSamples": 0,
+      "maxSampledPending": 11,
+      "maxSampledPendingAgeSeconds": 0.42,
+      "maxSampledWaitingLocks": 0,
+      "issues": []
+    },
+    "burst": {
+      "stage": "burst",
+      "requested": 100,
+      "admitted": 100,
+      "committed": 100,
+      "peakConcurrent": 100,
+      "errors": {},
+      "schedulePauseMs": 0,
+      "errorPercent": 0,
+      "callbackErrors": 0,
+      "callbackRepeats": 0,
+      "wallSeconds": 1.84,
+      "sendSeconds": 0.28,
+      "drainSeconds": 1.56,
+      "acceptedPerSec": 357.14,
+      "completedPerSec": 54.35,
+      "completedAtEnd": 0,
+      "admissionMs": {
+        "n": 100,
+        "p50": 207.87,
+        "p95": 281.66,
+        "p99": 284.2,
+        "max": 284.94
+      },
+      "callbackMs": {
+        "n": 100,
+        "p50": 7.7,
+        "p95": 15.48,
+        "p99": 20.38,
+        "max": 22.87
+      },
+      "journalMs": {
+        "n": 100,
+        "p50": 137,
+        "p95": 181,
+        "p99": 191,
+        "max": 191
+      },
+      "scheduleSlipMs": {
+        "n": 100,
+        "p50": 0.44,
+        "p95": 0.5,
+        "p99": 0.5,
+        "max": 0.51
+      },
+      "sampleCount": 2,
+      "missedSamples": 0,
+      "maxSampledPending": 100,
+      "maxSampledPendingAgeSeconds": 0.22,
+      "maxSampledWaitingLocks": 0,
+      "issues": []
+    }
+  },
+  "afterInterruptedSoak": {
+    "additionalImportFixturePayments": 1000,
+    "import": {
+      "stage": "import",
+      "admissionMs": 205.28,
+      "readyMs": 744.65,
+      "bytes": 1466192,
+      "lines": 10000,
+      "totalPaise": "585318240",
+      "retrySameImport": true
+    },
+    "recovery": {
+      "stage": "recovery",
+      "recoverySeconds": {
+        "n": 20,
+        "p50": 70.31,
+        "p95": 70.37,
+        "p99": 70.39,
+        "max": 70.39
+      },
+      "final": {
+        "total": 13932,
+        "captured": 13932,
+        "oldest": 0,
+        "sent": 13911,
+        "exhausted": 1,
+        "receipts": 13912,
+        "journals": 27864,
+        "movements": 13932,
+        "facts": 27864,
+        "waiting": 0,
+        "walWrites": 163951,
+        "walBytes": 2899927040,
+        "walIoMs": 743584.566
+      }
+    },
+    "source": {
+      "payments": 13932,
+      "receipts": 13912,
+      "dropped": 20,
+      "exhausted": 1,
+      "acknowledged": 13911,
+      "recovered": 32,
+      "recoveredDrops": 20,
+      "recoveredWithReceipt": 12,
+      "duplicates": "1011",
+      "conflicts": 0,
+      "imports": 10000,
+      "importDigest": "7f5094be9aea90bf66ecb584d661477dffd64c1b15361a824b72cdbcb4347eb6",
+      "auditEvents": 5,
+      "auditDigest": "6e225e4c6499f79a4a2bda96a4dca9fc731ecad761fbac93cd81cf6fcd3f9cf9",
+      "journals": 27864,
+      "grossPaise": "833931873",
+      "debitPaise": "853612973",
+      "creditPaise": "853612973",
+      "driftPaise": "0",
+      "journalDigest": "967fca40b2d4bad03f612de212d2f3a46b759a7649ccd8bd7d582696950310d3"
+    },
+    "restore": {
+      "databases": 6,
+      "bytes": {
+        "payments": 16470585,
+        "simulator": 2440104,
+        "intake": 6274965,
+        "ledger": 14081361,
+        "recon": 14993475,
+        "ops": 31972
+      },
+      "backupAndProbeMs": 25978,
+      "restoreMs": 33589.11,
+      "restoreAndVerifyMs": 38059.42,
+      "deadlocks": 0,
+      "initial": 69660,
+      "replayed": 5,
+      "repeated": 5,
+      "controls": {
+        "payments": 13933,
+        "receipts": 13913,
+        "dropped": 20,
+        "exhausted": 1,
+        "acknowledged": 13912,
+        "recovered": 32,
+        "recoveredDrops": 20,
+        "recoveredWithReceipt": 12,
+        "duplicates": "1011",
+        "conflicts": 0,
+        "imports": 10000,
+        "importDigest": "7f5094be9aea90bf66ecb584d661477dffd64c1b15361a824b72cdbcb4347eb6",
+        "auditEvents": 5,
+        "auditDigest": "6e225e4c6499f79a4a2bda96a4dca9fc731ecad761fbac93cd81cf6fcd3f9cf9",
+        "journals": 27866,
+        "grossPaise": "833955915",
+        "debitPaise": "853637583",
+        "creditPaise": "853637583",
+        "driftPaise": "0",
+        "journalDigest": "b5ac2a72976c924618a17ab2d39364fa114ba351dbc6db621f31948b3d8fd04d"
+      }
+    }
+  }
+}

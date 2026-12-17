@@ -1,0 +1,81 @@
+x-affinity: &affinity
+  cpuset: '${LOAD_CPUSET:-}'
+  mem_limit: 256m
+  healthcheck:
+    start_period: 45s
+    start_interval: 2s
+    interval: 30s
+services:
+  postgres:
+    <<: *affinity
+    cpuset: '${LOAD_POSTGRES_CPUSET:-${LOAD_CPUSET:-}}'
+    mem_limit: 1280m
+    command:
+      [
+        'postgres',
+        '-c',
+        'shared_buffers=384MB',
+        '-c',
+        'wal_compression=on',
+        '-c',
+        'track_wal_io_timing=on',
+        '-c',
+        'max_wal_size=2GB',
+        '-c',
+        'checkpoint_timeout=15min',
+        '-c',
+        'commit_siblings=1',
+        '-c',
+        'commit_delay=400',
+      ]
+  redpanda:
+    <<: *affinity
+    mem_limit: 1280m
+  payments:
+    <<: *affinity
+    cpuset: '${LOAD_API_CPUSET:-${LOAD_CPUSET:-}}'
+    deploy:
+      replicas: 2
+  payment-events: *affinity
+  ledger: *affinity
+  ledger-events: *affinity
+  recon: *affinity
+  recon-events: *affinity
+  webhook-intake: *affinity
+  intake-events: *affinity
+  chaos-gateway: *affinity
+  ops-events: *affinity
+  ops-api:
+    <<: *affinity
+    cpuset: '${LOAD_API_CPUSET:-${LOAD_CPUSET:-}}'
+    deploy:
+      replicas: 2
+    ports: !reset []
+    environment:
+      OPS_ORIGIN: http://127.0.0.1:4000
+  benchmark:
+    cpuset: '${LOAD_API_CPUSET:-${LOAD_CPUSET:-}}'
+    mem_limit: 768m
+    image: reconplus-events:local
+    pull_policy: never
+    command: ['node', 'tests/load/bench.mjs']
+    volumes:
+      - ./tests/load:/work/tests/load:ro
+    secrets:
+      [
+        payments,
+        intake,
+        ledger,
+        recon,
+        ops,
+        simulator,
+        merchant_token,
+        gateway_admin,
+        gateway_upi,
+        recon_finance,
+        recon_reader,
+        ops_admin,
+      ]
+secrets:
+  ops_admin:
+    file: ./.secrets/ops_admin
