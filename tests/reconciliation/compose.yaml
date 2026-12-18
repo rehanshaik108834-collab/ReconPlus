@@ -1,6 +1,6 @@
 services:
   recon-test:
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     volumes:
       - ./tests/reconciliation:/work/tests/reconciliation:ro

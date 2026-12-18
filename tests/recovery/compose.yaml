@@ -3,7 +3,7 @@ services:
     environment:
       NODE_ENV: test
   gateway-proxy:
-    image: reconplus-payments:local
+    image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/payments/proxy.mjs']
     volumes:
@@ -11,7 +11,7 @@ services:
     secrets: [gateway_admin]
   recovery-test:
     platform: linux/amd64
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     volumes:
       - ./tests/recovery:/work/tests/recovery:ro

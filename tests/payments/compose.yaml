@@ -3,7 +3,7 @@ services:
     environment:
       NODE_ENV: test
   gateway-proxy:
-    image: reconplus-payments:local
+    image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/payments/proxy.mjs']
     volumes:
@@ -24,7 +24,7 @@ services:
     networks:
       default:
         aliases: [webhook-intake]
-    image: reconplus-payments:local
+    image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/gateway/receiver.mjs']
     volumes:

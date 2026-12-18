@@ -4,7 +4,7 @@ services:
     environment:
       OPS_ORIGIN: http://127.0.0.1:4000
   ops-test:
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     volumes:
       - ./tests/ops:/work/tests/ops:ro

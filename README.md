@@ -10,6 +10,14 @@ the [Chaos Gateway](apps/chaos-gateway/README.md), the
 [full and partial refunds](apps/payments/README.md#refunds) and
 [three-way reconciliation](apps/reconciliation/README.md).
 
+## Local release
+
+Start with the [isolated startup and demo guide](docs/release/README.md).
+It explains how to protect an existing checkout and keep its Docker images,
+volumes and credentials separate. The commands below use default ports.
+Review the [architecture diagrams](docs/release/architecture.md) and
+[release checks and measured results](docs/release/verification.md).
+
 ## Operations dashboard
 
 Start Docker Desktop and run `npm run console:up` from the project root.

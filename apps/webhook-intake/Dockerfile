@@ -1,4 +1,5 @@
-FROM reconplus-tools:local AS console
+ARG RECONPLUS_IMAGE_TAG=local
+FROM reconplus-tools:${RECONPLUS_IMAGE_TAG} AS console
 USER root
 WORKDIR /build
 COPY package*.json ./
@@ -7,7 +8,7 @@ RUN npm ci --ignore-scripts --no-fund --workspace @reconplus/console
 COPY apps/console/ apps/console/
 RUN npm run console:build
 
-FROM reconplus-tools:local
+FROM reconplus-tools:${RECONPLUS_IMAGE_TAG}
 USER root
 WORKDIR /work
 COPY package*.json ./

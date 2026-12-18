@@ -1,6 +1,6 @@
 name: reconplus
 x-worker: &worker
-  image: reconplus-events:local
+  image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
   platform: linux/amd64
   pull_policy: never
   profiles: [demo]
@@ -22,7 +22,7 @@ services:
   ops-api:
     profiles: [demo]
     platform: linux/amd64
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/ops-api/src/server.js']
     environment:
@@ -72,7 +72,7 @@ services:
   recon:
     profiles: [demo]
     platform: linux/amd64
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/reconciliation/src/server.js']
     environment:
@@ -112,7 +112,7 @@ services:
   ledger:
     profiles: [demo]
     platform: linux/amd64
-    image: reconplus-events:local
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/ledger/src/server.js']
     environment:
@@ -154,7 +154,9 @@ services:
     build:
       context: .
       dockerfile: apps/webhook-intake/Dockerfile
-    image: reconplus-events:local
+      args:
+        RECONPLUS_IMAGE_TAG: '${RECONPLUS_IMAGE_TAG:-local}'
+    image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
       SERVICE_NAME: webhook-intake
@@ -182,7 +184,7 @@ services:
     build:
       context: .
       dockerfile: apps/payments/Dockerfile
-    image: reconplus-payments:local
+    image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
       SERVICE_NAME: payments
@@ -220,7 +222,7 @@ services:
     build:
       context: .
       dockerfile: apps/chaos-gateway/Dockerfile
-    image: reconplus-gateway:local
+    image: reconplus-gateway:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
       SIMULATOR_ENABLED: 'true'
@@ -252,6 +254,8 @@ services:
     build:
       context: .
       dockerfile: tests/integration/Dockerfile
+      args:
+        RECONPLUS_IMAGE_TAG: '${RECONPLUS_IMAGE_TAG:-local}'
     secrets: [postgres]
     volumes:
       - ./infra/postgres:/migrations:ro
@@ -273,7 +277,7 @@ services:
   migrate:
     platform: linux/amd64
     build: ./infra/tools
-    image: reconplus-tools:local
+    image: reconplus-tools:${RECONPLUS_IMAGE_TAG:-local}
     depends_on:
       postgres:
         condition: service_healthy

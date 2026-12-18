@@ -3,7 +3,7 @@ services:
     networks:
       default:
         aliases: [webhook-intake]
-    image: reconplus-gateway:local
+    image: reconplus-gateway:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/gateway/receiver.mjs']
     volumes:

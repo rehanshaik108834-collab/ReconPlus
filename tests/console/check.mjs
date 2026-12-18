@@ -147,6 +147,14 @@ async function verifyLive() {
 }
 try {
   await visit('/overview')
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href')
+  assert.ok(icon)
+  await page.evaluate(async (url) => {
+    const image = new globalThis.Image()
+    image.src = url
+    await image.decode()
+  }, icon)
+  console.log('PASS console icon loads and decodes')
   await shot('login')
   await checkWidth()
   await field('Username').fill('viewer')

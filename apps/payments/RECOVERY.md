@@ -52,9 +52,11 @@ held with DEPENDENCY_BLOCKED. Other payments can proceed.
 Use the failureId on reconplus.dlq.v1. The following routes are private to
 `http://payments:4001` on the Compose network. Authenticate with the dedicated
 Bearer token in the ignored .secrets/recovery_token file. Keep the token out of
-logs. Merchant credentials cannot replay events. In this phase the credential
-maps to a single local service actor, payments-recovery. Individual operator
-identity and the operations interface are scheduled for later phases.
+logs. Merchant credentials cannot replay events. The private token maps to
+the service actor payments-recovery. For individual accountability use the
+[operations console](../console/README.md#live-operations-walkthrough) as
+an administrator. The operations API records the signed-in user and reason
+and delegates the replay to the event owner.
 
 1. GET `/internal/v1/failures/{id}` for sanitized details. Keep the ETag
    response header. Wait for automatic retries to finish.

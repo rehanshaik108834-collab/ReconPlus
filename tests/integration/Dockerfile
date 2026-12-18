@@ -1,4 +1,5 @@
-FROM reconplus-tools:local
+ARG RECONPLUS_IMAGE_TAG=local
+FROM reconplus-tools:${RECONPLUS_IMAGE_TAG}
 USER root
 WORKDIR /work
 COPY package*.json ./
