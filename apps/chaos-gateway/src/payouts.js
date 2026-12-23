@@ -1,3 +1,4 @@
+import { guidePattern } from '@reconplus/contracts/sandbox.js'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
@@ -44,11 +45,16 @@ export function generate(db, key, input) {
     // Compute the simulator's terms from its own successful operations.
     const { rows } = await c.query(
       `SELECT provider_id,status,amount_paise FROM app.provider_operations
- WHERE gateway=$1 AND observed_at>=($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
- AND observed_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata')
+ WHERE gateway=$1 AND CASE WHEN $4::text IS NOT NULL AND order_ref ~ $4 THEN substring(order_ref from $4)::date=$2::date ELSE observed_at>=($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+ AND observed_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata') END
  AND status IN ('CAPTURED','SUCCEEDED') AND ($3::text[] IS NULL OR provider_id=ANY($3))
  ORDER BY provider_id LIMIT 50001`,
-      [input.gateway, input.businessDate, input.movementRefs],
+      [
+        input.gateway,
+        input.businessDate,
+        input.movementRefs,
+        process.env.SANDBOX_STORE === '1' ? guidePattern : null,
+      ],
     )
     if (
       !rows.length ||

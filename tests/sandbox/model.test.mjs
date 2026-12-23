@@ -1,0 +1,95 @@
+import { resolve } from 'node:path'
+import { it, expect } from 'vitest'
+import { model } from '../../infra/sandbox/model.mjs'
+function config() {
+  return {
+    name: 'rp-test',
+    services: {
+      'ops-api': {
+        networks: { default: null },
+        ports: [{ host_ip: '127.0.0.1', published: '41234' }],
+        environment: { OPS_ORIGIN: 'http://127.0.0.1:41234' },
+      },
+      migrate: {
+        networks: { default: null },
+        volumes: [
+          {
+            type: 'bind',
+            target: '/run/secrets',
+            source: resolve('.secrets'),
+            read_only: true,
+          },
+        ],
+      },
+      console: {},
+    },
+    networks: { default: { name: 'rp-test_default' } },
+    volumes: { pgdata: { name: 'rp-test_pgdata' } },
+    secrets: { ops: { file: resolve('.secrets', 'ops') } },
+  }
+}
+const convert = (spec) =>
+  JSON.parse(
+    model(
+      JSON.stringify(spec),
+      'rp-test',
+      resolve('private', '.secrets'),
+      '41234',
+    ),
+  )
+it('isolates migration and service credentials and removes the broker UI', () => {
+  const spec = convert(config())
+  expect(spec.services.console).toBeUndefined()
+  expect(spec.networks.default.internal).toBe(true)
+  expect(spec.services.migrate.volumes[0].source).toBe(
+    resolve('private', '.secrets'),
+  )
+  expect(spec.secrets.ops.file).toBe(resolve('private', '.secrets', 'ops'))
+  expect(Object.keys(spec.services['ops-api'].networks)).toEqual([
+    'default',
+    'entry',
+  ])
+})
+it.each([
+  ['external data', (s) => (s.volumes.pgdata.external = true)],
+  ['shared volume', (s) => (s.volumes.pgdata.name = 'other_pgdata')],
+  [
+    'published worker',
+    (s) => (s.services.migrate.ports = [{ published: '8000' }]),
+  ],
+  [
+    'public binding',
+    (s) => (s.services['ops-api'].ports[0].host_ip = '0.0.0.0'),
+  ],
+  [
+    'writable migration bind',
+    (s) => (s.services.migrate.volumes[0].read_only = false),
+  ],
+  ['privileged worker', (s) => (s.services.migrate.privileged = true)],
+  ['unrelated secrets', (s) => (s.secrets.ops.file = resolve('other', 'ops'))],
+  ['host networking', (s) => (s.services.migrate.network_mode = 'host')],
+])('rejects %s', (_, mutate) => {
+  const spec = config()
+  mutate(spec)
+  expect(() => convert(spec)).toThrow()
+})
+
+it('bounds disposable services including the broker and database', () => {
+  const spec = config()
+  for (const name of ['redpanda', 'postgres'])
+    spec.services[name] = { networks: { default: null } }
+  const { services } = convert(spec)
+  expect(services.redpanda.mem_limit).toBe('1536m')
+  expect(services.postgres.mem_limit).toBe('768m')
+  expect(services['ops-api'].mem_limit).toBe('384m')
+  for (const service of Object.values(services)) {
+    expect(service).toMatchObject({
+      cpus: 1,
+      pids_limit: 128,
+      logging: {
+        driver: 'json-file',
+        options: { 'max-size': '5m', 'max-file': '2' },
+      },
+    })
+  }
+})

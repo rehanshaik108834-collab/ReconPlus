@@ -1,3 +1,4 @@
+import { guideDate } from '@reconplus/contracts/sandbox.js'
 import { isDeepStrictEqual } from 'node:util'
 import { movementEvent } from '@reconplus/contracts/payments.js'
 import { ref } from '@reconplus/contracts/provider.js'
@@ -59,7 +60,7 @@ async function apply(client, event) {
       const id = kind === 'CAPTURE' ? d.paymentId : d.refundId
       const saved = await c.query(
         `INSERT INTO app.movements(id,event_id,payment_id,gateway,business_date,provider_ref,kind,occurred_at,fact)
- VALUES($1,$2,$3,$4,($5::timestamptz AT TIME ZONE 'Asia/Kolkata')::date,$6,$7,$5,$8)
+ VALUES($1,$2,$3,$4,coalesce($9::date,($5::timestamptz AT TIME ZONE 'Asia/Kolkata')::date),$6,$7,$5,$8)
  ON CONFLICT(id) DO NOTHING`,
         [
           id,
@@ -70,6 +71,7 @@ async function apply(client, event) {
           d.providerId,
           kind,
           d,
+          guideDate(d.orderRef, process.env.SANDBOX_STORE === '1'),
         ],
       )
       if (!saved.rowCount) {

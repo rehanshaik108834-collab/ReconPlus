@@ -10,6 +10,10 @@
     "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
   },
   "scripts": {
+    "sandbox:up": "npm run console:build && node infra/sandbox/run.mjs",
+    "sandbox:cleanup": "node infra/sandbox/run.mjs --cleanup",
+    "sandbox:test": "node tests/sandbox/isolation.mjs",
+    "sandbox:visitors": "node tests/sandbox/visitors.mjs",
     "load:smoke": "node infra/secrets.mjs && node tests/load/run.mjs smoke",
     "load:burst": "node infra/secrets.mjs && node tests/load/run.mjs burst",
     "load:test": "node infra/secrets.mjs && node tests/load/run.mjs full",

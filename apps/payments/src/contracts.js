@@ -1,14 +1,19 @@
+import { sandboxScope } from '@reconplus/contracts/sandbox.js'
 import { z } from 'zod'
 import { charge, gateway, ref } from '@reconplus/contracts/provider.js'
 import { refundState } from '@reconplus/contracts/payments.js'
 import { openapi } from '@reconplus/contracts/http.js'
 
 export const checkout = charge.omit({ requestRef: true, scenarioId: true })
-export const retry = z.strictObject({ gateway, priorPaymentId: ref })
+export const retry = z.strictObject({
+  gateway,
+  priorPaymentId: ref,
+})
 export const keySchema = z.string().regex(/^[\x21-\x7e]{1,128}$/)
 export const state = z.enum(['CREATED', 'PENDING', 'FAILED', 'CAPTURED'])
 export const filters = z
   .strictObject({
+    sandboxScope,
     gateway: gateway.optional(),
     status: state.or(z.literal('OPEN')).optional(),
     orderRef: checkout.shape.orderRef.optional(),

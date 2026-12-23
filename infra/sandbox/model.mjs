@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import { basename, join, resolve } from 'node:path'
+export function model(config, project, secrets, port) {
+  const origin = 'http://127.0.0.1:' + port
+  const spec = JSON.parse(config)
+  assert.equal(spec.name, project)
+  delete spec.services.console
+  for (const ref of Object.values(spec.secrets)) {
+    assert.equal(ref.file, resolve('.secrets', basename(ref.file)))
+    ref.file = join(secrets, basename(ref.file))
+  }
+  const bind = spec.services.migrate.volumes.find(
+    (v) => v.target === '/run/secrets',
+  )
+  assert.equal(bind.source, resolve('.secrets'))
+  bind.source = secrets
+  for (const [key, resource] of Object.entries({
+    ...spec.volumes,
+    ...spec.networks,
+  })) {
+    assert.equal(resource.name, project + '_' + key)
+    assert.ok(!resource.external)
+  }
+  for (const [name, service] of Object.entries(spec.services)) {
+    delete service.build
+    if (['chaos-gateway', 'payments', 'recon-events'].includes(name))
+      service.environment = { ...service.environment, SANDBOX_STORE: '1' }
+    service.cpus = 1
+    service.mem_limit =
+      name === 'redpanda' ? '1536m' : name === 'postgres' ? '768m' : '384m'
+    service.pids_limit = 128
+    service.logging = {
+      driver: 'json-file',
+      options: { 'max-size': '5m', 'max-file': '2' },
+    }
+    assert.ok(
+      !service.container_name && !service.network_mode && !service.privileged,
+    )
+    assert.deepEqual(Object.keys(service.networks), ['default'])
+    for (const v of service.volumes ?? []) {
+      if (v.type === 'bind') assert.ok(name === 'migrate' && v.read_only)
+      else
+        assert.ok(v.type === 'volume' && Object.hasOwn(spec.volumes, v.source))
+    }
+    if (name === 'ops-api') {
+      assert.equal(service.ports.length, 1)
+      assert.equal(service.ports[0].host_ip, '127.0.0.1')
+      assert.equal(service.ports[0].published, port)
+      assert.equal(service.environment.OPS_ORIGIN, origin)
+    } else assert.ok(!service.ports?.length)
+  }
+  spec.networks.default.internal = true
+  spec.networks.entry = { name: project + '_entry' }
+  spec.services['ops-api'].networks.entry = null
+  return JSON.stringify(spec)
+}

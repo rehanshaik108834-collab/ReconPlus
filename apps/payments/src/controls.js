@@ -1,3 +1,4 @@
+import { guidePattern } from '@reconplus/contracts/sandbox.js'
 import { controlQuery } from '@reconplus/contracts/payments.js'
 import { ApiError } from '@reconplus/observability/index.js'
 import { scope } from '@reconplus/contracts/settlement.js'
@@ -13,14 +14,18 @@ export function movementControls(db) {
       rows: [control],
     } = await db.query(
       `WITH movements AS (
- SELECT h.event_id,h.occurred_at FROM app.state_history h JOIN app.attempts a ON a.id=h.payment_id
+ SELECT h.event_id,h.occurred_at,o.order_ref FROM app.state_history h JOIN app.attempts a ON a.id=h.payment_id JOIN app.orders o ON o.id=a.order_id
  WHERE a.gateway=$1 AND h.to_state='CAPTURED'
- UNION ALL SELECT h.event_id,h.occurred_at FROM app.refund_history h JOIN app.refunds r ON r.id=h.refund_id
+ UNION ALL SELECT h.event_id,h.occurred_at,o.order_ref FROM app.refund_history h JOIN app.refunds r ON r.id=h.refund_id JOIN app.attempts a ON a.id=r.payment_id JOIN app.orders o ON o.id=a.order_id
  WHERE r.gateway=$1 AND h.to_state='SUCCEEDED')
  SELECT count(*) AS count,encode(sha256(convert_to(coalesce(string_agg(event_id::text,',' ORDER BY event_id),''),'UTF8')),'hex') AS digest
- FROM movements WHERE occurred_at>=($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
- AND occurred_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata')`,
-      [gateway, businessDate],
+ FROM movements WHERE CASE WHEN $3::text IS NOT NULL AND order_ref ~ $3 THEN substring(order_ref from $3)::date=$2::date ELSE occurred_at>=($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+ AND occurred_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata') END`,
+      [
+        gateway,
+        businessDate,
+        process.env.SANDBOX_STORE === '1' ? guidePattern : null,
+      ],
     )
     res.json(control)
   }

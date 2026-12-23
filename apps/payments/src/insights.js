@@ -1,9 +1,12 @@
+import { sourcePredicate, sourceValues } from './sources.js'
+import { sandboxScope } from '@reconplus/contracts/sandbox.js'
 import express from 'express'
 import { z } from 'zod'
 import { ApiError } from '@reconplus/observability/index.js'
 
 const interval = z
   .strictObject({
+    sandboxScope,
     from: z.iso.datetime().optional(),
     to: z.iso.datetime().optional(),
     asOf: z.iso.datetime(),
@@ -17,8 +20,8 @@ export function insights(db) {
     const query = interval.safeParse(req.query)
     if (!query.success) throw new ApiError('INVALID')
     const { rows } = await db.query(
-      `WITH scope AS (SELECT a.id,a.status,a.created_at,o.amount_paise,a.expected_fee,a.expected_tax
- FROM app.attempts a JOIN app.orders o ON o.id=a.order_id WHERE o.merchant_id='demo'),
+      `WITH scope AS (SELECT a.id,a.burst_id,a.status,a.created_at,o.amount_paise,a.expected_fee,a.expected_tax
+ FROM app.attempts a JOIN app.orders o ON o.id=a.order_id WHERE o.merchant_id='demo'), selected AS (SELECT * FROM scope a WHERE ${sourcePredicate(4)}),
  bounds AS (SELECT coalesce($1::timestamptz,'-infinity') lo,coalesce($2::timestamptz,now()) hi)
  SELECT $3::timestamptz AS "asOf",
  (SELECT coalesce(json_agg(d ORDER BY d.day),'[]') FROM (
@@ -27,7 +30,7 @@ export function insights(db) {
  count(*) FILTER (WHERE status='FAILED') AS failed,
  count(*) FILTER (WHERE status IN ('CREATED','PENDING')) AS pending,
  coalesce(sum(amount_paise) FILTER (WHERE status='CAPTURED'),0)::text AS "amountPaise"
- FROM scope WHERE created_at>=greatest(lo,hi-interval '31 days') AND created_at<hi GROUP BY 1
+ FROM selected WHERE created_at>=greatest(lo,hi-interval '31 days') AND created_at<hi GROUP BY 1
  ) d) AS activity,
  (SELECT coalesce(sum(s.amount_paise::numeric-s.expected_fee-s.expected_tax),0)
  FROM scope s JOIN app.state_history h ON h.payment_id=s.id
@@ -36,13 +39,18 @@ export function insights(db) {
  JOIN app.refund_history h ON h.refund_id=r.id WHERE h.to_state='SUCCEEDED' AND occurred_at<=$3) AS "netExpectedPaise",
  (SELECT count(*) FROM scope WHERE status='PENDING') AS pending,
  (SELECT min(created_at) FROM scope WHERE status='PENDING') AS "oldestPendingAt",
- (SELECT coalesce(sum(s.amount_paise),0)::text FROM scope s JOIN app.state_history h ON h.payment_id=s.id
+ (SELECT coalesce(sum(s.amount_paise),0)::text FROM selected s JOIN app.state_history h ON h.payment_id=s.id
  WHERE h.to_state='CAPTURED' AND occurred_at>=lo AND occurred_at<hi) AS "capturedPaise",
- (SELECT coalesce(sum(r.amount_paise),0)::text FROM scope s JOIN app.refunds r ON r.payment_id=s.id
+ (SELECT coalesce(sum(r.amount_paise),0)::text FROM selected s JOIN app.refunds r ON r.payment_id=s.id
  JOIN app.refund_history h ON h.refund_id=r.id WHERE h.to_state='SUCCEEDED' AND occurred_at>=lo AND occurred_at<hi) AS "refundedPaise",
  (SELECT count(*) FROM scope s JOIN app.lookup_history l ON l.payment_id=s.id WHERE l.outcome='APPLIED'
  AND checked_at>=lo AND checked_at<hi) AS recoveries FROM bounds`,
-      [query.data.from, query.data.to, query.data.asOf],
+      [
+        query.data.from,
+        query.data.to,
+        query.data.asOf,
+        ...sourceValues(query.data.sandboxScope),
+      ],
     )
     res.json(rows[0])
   })

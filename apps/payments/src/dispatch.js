@@ -1,3 +1,4 @@
+import { recoveryPolicy } from '@reconplus/contracts/sandbox.js'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { charge, operation } from '@reconplus/contracts/provider.js'
@@ -68,9 +69,18 @@ async function claim({ db, leaseMs }) {
     await client.query(
       `UPDATE app.dispatch_jobs SET runs=runs+1,lease_token=$2,
  pending_since=CASE WHEN $4 THEN now() ELSE pending_since END,
- poll_after=CASE WHEN $4 THEN now()+interval '60 seconds' ELSE poll_after END,
+ poll_after=CASE WHEN $4 THEN now()+$5::integer * interval '1 millisecond' ELSE poll_after END,
  lease_until=clock_timestamp()+$3 * interval '1 millisecond' WHERE payment_id=$1`,
-      [request.requestRef, lease, leaseMs, first],
+      [
+        request.requestRef,
+        lease,
+        leaseMs,
+        first,
+        recoveryPolicy(
+          request.orderRef,
+          process.env.SANDBOX_STORE === '1' && !request.scenarioId,
+        )?.lookupMs ?? 60000,
+      ],
     )
     return {
       request,

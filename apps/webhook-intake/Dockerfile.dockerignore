@@ -6,6 +6,7 @@
 !apps/console/vite.config.mjs
 !apps/console/tsconfig.json
 !apps/console/src/**
+!apps/console/public/assets/theme-v1.js
 !apps/payments/src/*.js
 !apps/ledger/src/*.js
 !apps/reconciliation/src/*.js

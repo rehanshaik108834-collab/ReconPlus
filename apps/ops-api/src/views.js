@@ -1,3 +1,4 @@
+import { sandboxScope } from '@reconplus/contracts/sandbox.js'
 import { z } from 'zod'
 import { ApiError } from '@reconplus/observability/index.js'
 import { optional } from './upstream.js'
@@ -31,6 +32,7 @@ function totals(trial) {
 export async function overview(send, query) {
   const q = z
     .strictObject({
+      sandboxScope,
       from: z.iso.datetime().optional(),
       to: z.iso.datetime().optional(),
     })
@@ -41,6 +43,7 @@ export async function overview(send, query) {
   if (from && Date.parse(from) >= Date.parse(to)) throw new ApiError('INVALID')
   const range = new URLSearchParams(from ? { from, to } : { to })
   range.set('asOf', asOf)
+  if (q.data.sandboxScope) range.set('sandboxScope', q.data.sandboxScope)
   const [payments, intake, trial] = await Promise.all([
     optional(
       send({

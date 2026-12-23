@@ -171,6 +171,8 @@ export async function sweep(worker, signal) {
         'payment status sweep interrupted',
       )
     }
-    await sleep(15000, undefined, { signal }).catch(() => {})
+    await sleep(process.env.SANDBOX_STORE === '1' ? 1000 : 15000, undefined, {
+      signal,
+    }).catch(() => {})
   }
 }
