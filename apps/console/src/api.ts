@@ -1,6 +1,11 @@
 import { createContext, useContext, useRef, useState } from 'react'
 import { QueryClient, useQuery } from '@tanstack/react-query'
+export type DemoRole = 'guided' | 'viewer' | 'operations' | 'finance'
 export type Session = {
+  resetting?: boolean
+  resetUsed?: boolean
+  demoRole?: DemoRole
+  warning?: 'idle' | 'absolute' | null
   user: { id: string; username: string; roles: string[] }
   csrfToken: string
 }
@@ -8,9 +13,13 @@ export type Page<T> = { items: T[]; nextCursor: string | null }
 export const SessionContext = createContext<Session | null>(null)
 export const useSession = () => useContext(SessionContext)!
 export function useRights() {
-  const { roles } = useSession().user
+  const {
+    user: { roles },
+    demoRole,
+  } = useSession()
   const finance = roles.includes('finance')
   return {
+    store: !!demoRole,
     finance,
     manage: finance || roles.includes('operator'),
     admin: roles.includes('admin'),
@@ -31,7 +40,16 @@ export function query(
   for (const [k, v] of Object.entries(values)) if (v) q.set(k, v)
   return path + (q.size ? '?' + q : '')
 }
+export function retryNotice(response: Response) {
+  const seconds = Number(response.headers.get('Retry-After'))
+  return Number.isSafeInteger(seconds) && seconds > 0
+    ? 'Too many requests. Try again in ' +
+        seconds +
+        (seconds === 1 ? ' second.' : ' seconds.')
+    : 'Too many requests. Wait a minute before retrying.'
+}
 export async function api<T>(path: string, init: RequestInit = {}) {
+  const owner = cache.getQueryData<Session>(['session'])?.user.id
   let response
   try {
     response = await fetch('/api/v1' + path, {
@@ -48,7 +66,10 @@ export async function api<T>(path: string, init: RequestInit = {}) {
     )
   }
   if (response.status === 401 && path !== '/sessions') {
-    if (path !== '/sessions/current' || init.method)
+    if (
+      (path !== '/sessions/current' || init.method) &&
+      owner === cache.getQueryData<Session>(['session'])?.user.id
+    )
       cache.setQueryData(['session'], null)
     return null
   }
@@ -62,7 +83,7 @@ export async function api<T>(path: string, init: RequestInit = {}) {
       412: 'This record changed. Close this form and refresh before continuing.',
       413: 'File too large. Choose a file up to 10 MiB.',
       422: 'Invalid input. Check the fields and references.',
-      429: 'Too many requests. Wait a minute before retrying.',
+      429: retryNotice(response),
       503: 'Service unavailable. Please retry.',
     }
     throw Error(
@@ -80,9 +101,9 @@ export function useRead<T>(
   interval:
     number | false | ((data: T | null | undefined) => number | false) = false,
 ) {
-  const { user } = useSession()
+  const { user, demoRole } = useSession()
   return useQuery({
-    queryKey: ['data', user.id, user.roles, path],
+    queryKey: ['data', user.id, user.roles, path, demoRole],
     queryFn: ({ signal }) => api<T>(path, { signal }),
     enabled: !!path,
     refetchInterval:

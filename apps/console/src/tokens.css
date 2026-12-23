@@ -1,0 +1,96 @@
+/* Paper Trail / Flow. Shared by Tailwind utilities and the console stylesheets. */
+@theme static {
+  --color-ink: #20211e;
+  --color-canvas: #f3f1eb;
+  --color-surface: #fffefa;
+  --color-quiet: #f1efe8;
+  --color-hover: #ebe9e1;
+  --color-text: #383a35;
+  --color-muted: #5f6159;
+  --color-line: #dad8ce;
+  --color-control: #85857c;
+  --color-accent: #a53110;
+  --color-brand: #f44921;
+  --color-tint: #ffe6d9;
+  --color-focus: #be3910;
+  --color-pressed: #792308;
+  --color-success: #176144;
+  --color-positive: #e1f3e8;
+  --color-warning: #805000;
+  --color-caution: #fff0cc;
+  --color-critical: #9b2030;
+  --color-negative: #fce6e7;
+  --color-scrim: #17191470;
+  --color-inverse: #f8f6f0;
+  --color-pending: #aa6807;
+  --color-failed: #b22d40;
+
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: Georgia, serif;
+  --text-caption: 0.75rem;
+  --text-label: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-lead: 1rem;
+  --text-total: 1.1875rem;
+  --text-title: clamp(1.625rem, 2.1vw, 2rem);
+  --text-value: clamp(1.25rem, 1.95vw, 2rem);
+  --spacing: 0.25rem;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+}
+:root {
+  --color-captured: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --accent: var(--color-accent);
+  --nav: 226px;
+  --space-1: var(--spacing);
+  --space-2: calc(2 * var(--spacing));
+  --space-3: calc(3 * var(--spacing));
+  --space-4: calc(4 * var(--spacing));
+  --space-5: calc(5 * var(--spacing));
+  --space-6: calc(6 * var(--spacing));
+  --space-7: calc(7 * var(--spacing));
+  --space-8: calc(8 * var(--spacing));
+  font-family: var(--font-sans);
+  font-size: 100%;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  color-scheme: light;
+}
+body {
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #f4f1e8;
+  --color-canvas: #151614;
+  --color-surface: #20211e;
+  --color-quiet: #292b26;
+  --color-hover: #33352f;
+  --color-text: #e2e1d8;
+  --color-muted: #babcb1;
+  --color-line: #41433c;
+  --color-control: #85877b;
+  --color-accent: #ff9976;
+  --color-tint: #45291e;
+  --color-focus: #ff916a;
+  --color-pressed: #ffb79d;
+  --color-success: #8cd8b3;
+  --color-positive: #19382c;
+  --color-warning: #ffd084;
+  --color-caution: #43341b;
+  --color-critical: #ffa2ac;
+  --color-negative: #492329;
+  --color-scrim: #060705ad;
+  --color-inverse: #191a17;
+  --color-pending: #efb657;
+  --color-failed: #f47988;
+}

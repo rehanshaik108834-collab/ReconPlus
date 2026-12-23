@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useCommand, useRead, useRights, query, type Page } from './api'
 import { money, gateway, short, title, when, ids, resource } from './format'
 import {
@@ -10,6 +10,8 @@ import {
   Dialog,
   Evidence,
   Fields,
+  Figures,
+  StatusLinks,
   Filters,
   Head,
   Next,
@@ -80,6 +82,15 @@ export function Exceptions() {
         hint="Investigate differences, assign ownership and record decisions."
       />
       <Card name="Case queue">
+        <StatusLinks
+          values={{
+            '': 'All cases',
+            OPEN: 'Open',
+            INVESTIGATING: 'Investigating',
+            ACCEPTED_RISK: 'Accepted risk',
+            RESOLVED: 'Resolved',
+          }}
+        />
         <Filters>
           <Provider />
           <Select
@@ -100,6 +111,8 @@ export function Exceptions() {
           {q.data && (
             <>
               <Table
+                rowKeys={q.data.items.map((i) => i.caseId)}
+                numeric={['Difference']}
                 columns={[
                   'Issue',
                   'Gateway',
@@ -109,7 +122,12 @@ export function Exceptions() {
                   'Status',
                 ]}
                 rows={q.data.items.map((i) => [
-                  <Link to={'/exceptions/' + i.caseId}>{title(i.type)}</Link>,
+                  <Link
+                    state={{ back: '/exceptions?' + p.toString() }}
+                    to={'/exceptions/' + i.caseId}
+                  >
+                    {title(i.type)}
+                  </Link>,
                   gateway(i.gateway),
                   i.businessDate,
                   money(i.evidence.difference),
@@ -193,7 +211,13 @@ function CaseForm({ item, close }: { item: Case; close: () => void }) {
     </Dialog>
   )
 }
+function evidenceAmount(value: unknown, key: string) {
+  if (!value || typeof value !== 'object') return null
+  const raw = (value as Record<string, unknown>)[key]
+  return typeof raw === 'string' && /^-?\d+$/.test(raw) ? money(raw) : null
+}
 export function CaseDetail() {
+  const location = useLocation()
   const id = resource(useParams().id),
     q = useRead<Case>('/exceptions/' + id),
     d = q.data,
@@ -205,7 +229,7 @@ export function CaseDetail() {
       {d && (
         <>
           <Head
-            back="/exceptions"
+            back={location.state?.back ?? '/exceptions'}
             name={title(d.type)}
             hint={gateway(d.gateway) + ' · ' + d.businessDate}
           >
@@ -226,14 +250,42 @@ export function CaseDetail() {
             }
           >
             <div className="pad stack">
+              <Figures
+                rows={{
+                  ...(d.type === 'BANK_AMOUNT'
+                    ? {
+                        'Provider net': evidenceAmount(
+                          d.evidence.expected,
+                          'netPaise',
+                        ),
+                        'Bank credit': evidenceAmount(
+                          d.evidence.observed,
+                          'signedAmountPaise',
+                        ),
+                      }
+                    : { Owner: d.owner ?? 'Unassigned', Version: d.version }),
+                  Difference: money(d.evidence.difference),
+                }}
+              />
+              {d.type === 'BANK_AMOUNT' && (
+                <p>
+                  Difference is the bank credit less the provider net. A
+                  negative amount indicates a shortfall.
+                </p>
+              )}
               <Fields
                 rows={{
-                  Owner: d.owner ?? 'Unassigned',
+                  ...(d.type === 'BANK_AMOUNT'
+                    ? { Owner: d.owner ?? 'Unassigned', Version: d.version }
+                    : {}),
                   'Case ID': id,
                   Reference: d.evidence.key,
-                  Difference: money(d.evidence.difference),
+
                   Payout: d.evidence.payoutId && (
-                    <Link to={'/reconciliation/payouts/' + d.evidence.payoutId}>
+                    <Link
+                      state={{ back: location.pathname + location.search }}
+                      to={'/reconciliation/payouts/' + d.evidence.payoutId}
+                    >
                       {short(d.evidence.payoutId)}
                     </Link>
                   ),
@@ -241,10 +293,11 @@ export function CaseDetail() {
               />
               <div className="pair">
                 {(['expected', 'observed'] as const).map((k) => (
-                  <div key={k}>
-                    <strong>{title(k)}</strong>
-                    <pre>{JSON.stringify(d.evidence[k] ?? null, null, 2)}</pre>
-                  </div>
+                  <Evidence
+                    key={k}
+                    label={title(k) + ' evidence'}
+                    value={d.evidence[k] ?? null}
+                  />
                 ))}
               </div>
             </div>
@@ -286,6 +339,13 @@ export function Failures() {
         hint="Review quarantined events and recovery attempts."
       />
       <Card name="Delivery queue">
+        <StatusLinks
+          values={{
+            '': 'All deliveries',
+            QUARANTINED: 'Quarantined',
+            RESOLVED: 'Resolved',
+          }}
+        />
         <Filters>
           <Select
             label="All consumers"
@@ -303,6 +363,7 @@ export function Failures() {
           {q.data && (
             <>
               <Table
+                rowKeys={q.data.items.map((i) => i.id)}
                 columns={[
                   'Cause',
                   'Consumer',
@@ -312,7 +373,12 @@ export function Failures() {
                   'Created · IST',
                 ]}
                 rows={q.data.items.map((i) => [
-                  <Link to={'/failures/' + i.id}>{title(i.code)}</Link>,
+                  <Link
+                    state={{ back: '/failures?' + p.toString() }}
+                    to={'/failures/' + i.id}
+                  >
+                    {title(i.code)}
+                  </Link>,
                   i.consumer,
                   i.partition,
                   i.offset,
@@ -330,6 +396,7 @@ export function Failures() {
   )
 }
 export function FailureDetail() {
+  const location = useLocation()
   const q = useRead<Failure>('/failures/' + resource(useParams().id)),
     d = q.data,
     { admin } = useRights(),
@@ -340,7 +407,11 @@ export function FailureDetail() {
     <State q={q}>
       {d && (
         <>
-          <Head name={title(d.code)} hint={d.consumer} back="/failures">
+          <Head
+            name={title(d.code)}
+            hint={d.consumer}
+            back={location.state?.back ?? '/failures'}
+          >
             <Badge value={d.status} />
             {admin && d.status === 'QUARANTINED' && (
               <button className="primary" onClick={() => set(d)}>
@@ -348,6 +419,14 @@ export function FailureDetail() {
               </button>
             )}
           </Head>
+          <Figures
+            rows={{
+              'First seen · IST': when(d.createdAt),
+              Partition: d.partition,
+              Offset: d.offset,
+              'History entries': d.history.length,
+            }}
+          />
           {result && (
             <Card name="Replay result">
               <div className="pad">
@@ -366,9 +445,7 @@ export function FailureDetail() {
                 rows={{
                   'Failure ID': d.id,
                   Topic: d.topic,
-                  Partition: d.partition,
-                  Offset: d.offset,
-                  'First seen · IST': when(d.createdAt),
+                  Consumer: d.consumer,
                 }}
               />
             </div>
@@ -408,6 +485,13 @@ export function FailureDetail() {
                   {review.offset}. The original evidence stays with the
                   consumer.
                 </p>
+                <Figures
+                  rows={{
+                    Topic: review.topic,
+                    Partition: review.partition,
+                    Offset: review.offset,
+                  }}
+                />
                 <Note />
                 <Confirm {...cmd} label="Confirm replay" />
               </form>
@@ -444,6 +528,7 @@ export function AuditLog() {
           {q.data && (
             <>
               <Table
+                rowKeys={q.data.items.map((i) => i.id)}
                 columns={[
                   'ID',
                   'Time · IST',
@@ -458,7 +543,31 @@ export function AuditLog() {
                   title(i.action),
                   short(i.target),
                   <Badge value={i.result} />,
-                  <Evidence value={i} label="View trace" />,
+                  <details className="audit-trace">
+                    <summary>View trace</summary>
+                    <Fields
+                      rows={{
+                        Actor: i.actor ?? 'No actor recorded',
+                        Reason: i.reason,
+                        Target: i.target,
+                        Request: i.requestId,
+                        Correlation: i.correlationId,
+                      }}
+                    />
+                    <div className="row">
+                      {resource(i.correlationId) !== 'invalid' && (
+                        <Link to={'/audit?correlationId=' + i.correlationId}>
+                          Related events
+                        </Link>
+                      )}
+                      {i.actor && resource(i.actor) !== 'invalid' && (
+                        <Link to={'/audit?actor=' + i.actor}>
+                          Actor history
+                        </Link>
+                      )}
+                    </div>
+                    <pre>{JSON.stringify(i, null, 2)}</pre>
+                  </details>,
                 ])}
               />
               <Next cursor={q.data.nextCursor} />

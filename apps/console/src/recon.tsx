@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
 import { Play, Upload } from 'lucide-react'
 import { useRead, useCommand, useRights, query, type Page } from './api'
 import {
@@ -14,6 +20,8 @@ import {
 } from './format'
 import {
   Head,
+  Figures,
+  StatusLinks,
   Card,
   Alert,
   Confirm,
@@ -348,6 +356,15 @@ export function Reconciliation() {
         )}
       </Head>
       <Card name="Run history">
+        <StatusLinks
+          values={{
+            '': 'All runs',
+            RUNNING: 'Running',
+            WAITING: 'Waiting',
+            COMPLETED: 'Completed',
+            FAILED: 'Failed',
+          }}
+        />
         <Filters>
           <Provider />
           <Select
@@ -364,6 +381,8 @@ export function Reconciliation() {
           {q.data && (
             <>
               <Table
+                rowKeys={q.data.items.map((r) => r.runId)}
+                numeric={['Matched', 'Cleared', 'Cases']}
                 columns={[
                   'Run',
                   'Business date',
@@ -375,7 +394,10 @@ export function Reconciliation() {
                   'Started · IST',
                 ]}
                 rows={q.data.items.map((r) => [
-                  <Link to={'/reconciliation/runs/' + r.runId}>
+                  <Link
+                    state={{ back: '/reconciliation?' + p.toString() }}
+                    to={'/reconciliation/runs/' + r.runId}
+                  >
                     {short(r.runId)}
                   </Link>,
                   r.businessDate,
@@ -427,6 +449,7 @@ export function Reconciliation() {
   )
 }
 export function RunDetail() {
+  const location = useLocation()
   const id = resource(useParams().id),
     [p] = useSearchParams(),
     { manage } = useRights()
@@ -444,7 +467,7 @@ export function RunDetail() {
           <Head
             name={'Run ' + short(id)}
             hint={gateway(r.gateway) + ' · ' + r.businessDate}
-            back="/reconciliation"
+            back={location.state?.back ?? '/reconciliation'}
           >
             <Badge value={r.status} />
             {manage && ['COMPLETED', 'FAILED'].includes(r.status) && (
@@ -460,22 +483,24 @@ export function RunDetail() {
           >
             <div className="pad stack">
               {s && (
-                <div className="summary">
-                  {Object.entries({
-                    Expected: s.expected,
-                    Matched: s.matched,
-                    Cleared: s.cleared,
-                    Held: s.held,
-                    Cases: s.cases,
-                    Received: money(s.receivedPaise),
-                    Outstanding: money(s.outstandingPaise),
-                  }).map(([k, v]) => (
-                    <div key={k}>
-                      <small>{k}</small>
-                      <strong>{v}</strong>
-                    </div>
-                  ))}
-                </div>
+                <>
+                  <Figures
+                    rows={{
+                      Expected: s.expected,
+                      Matched: s.matched,
+                      Cleared: s.cleared,
+                      Held: s.held,
+                      Cases: s.cases,
+                    }}
+                  />
+                  <Figures
+                    rows={{
+                      Received: money(s.receivedPaise),
+                      'Cleared value': money(s.clearedPaise),
+                      Outstanding: money(s.outstandingPaise),
+                    }}
+                  />
+                </>
               )}
               <Fields
                 rows={{
@@ -501,6 +526,8 @@ export function RunDetail() {
           {s && (
             <Card name="Payout proof">
               <Table
+                rowKeys={s.payouts.map((v) => v.payoutId)}
+                numeric={['Provider net', 'Bank credit', 'Residual']}
                 columns={[
                   'Payout',
                   'Provider net',
@@ -509,7 +536,10 @@ export function RunDetail() {
                   'Status',
                 ]}
                 rows={s.payouts.map((v) => [
-                  <Link to={'/reconciliation/payouts/' + v.payoutId}>
+                  <Link
+                    state={{ back: location.pathname + location.search }}
+                    to={'/reconciliation/payouts/' + v.payoutId}
+                  >
                     {v.payoutRef}
                   </Link>,
                   money(v.declaredPaise),
@@ -522,6 +552,7 @@ export function RunDetail() {
           )}
           <Card name="Movement comparison">
             <Table
+              numeric={['Expected', 'Observed', 'Difference']}
               columns={[
                 'Movement',
                 'Result',
@@ -552,6 +583,7 @@ export function RunDetail() {
   )
 }
 export function PayoutDetail() {
+  const location = useLocation()
   const [p] = useSearchParams(),
     id = resource(useParams().id)
   const q = useRead<Payout>(
@@ -565,7 +597,7 @@ export function PayoutDetail() {
           <Head
             name={d.manifest.payoutRef}
             hint="Provider payout and bank evidence"
-            back="/reconciliation"
+            back={location.state?.back ?? '/reconciliation'}
           >
             <Badge value={d.status} />
           </Head>
@@ -578,16 +610,24 @@ export function PayoutDetail() {
             }
           >
             <div className="pad stack">
-              <Fields
+              {!d.booking && (
+                <Alert text="No bank booking is linked to this payout." />
+              )}
+              <Figures
                 rows={{
                   'Provider net': money(d.manifest.netPaise),
                   'Bank credit': money(d.booking?.signedAmountPaise),
                   Residual: money(d.residualPaise),
                 }}
               />
-              <Evidence value={{ manifest: d.manifest, booking: d.booking }} />
+              <Evidence
+                label="Provider report and bank evidence"
+                value={{ manifest: d.manifest, booking: d.booking }}
+              />
             </div>
             <Table
+              rowKeys={d.lines.map((v) => v.rowNo)}
+              numeric={['Gross', 'Fees', 'Tax', 'Net']}
               columns={[
                 'Row',
                 'Reference',

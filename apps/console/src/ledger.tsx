@@ -4,6 +4,7 @@ import { query, useRead, type Page } from './api'
 import { money, short, title, when } from './format'
 import {
   Head,
+  Figures,
   Card,
   State,
   Table,
@@ -71,6 +72,27 @@ export function Ledger() {
       {date && !asOf && (
         <Alert text="Invalid cutoff. Showing the latest available data." />
       )}
+      <State q={balance}>
+        {b && (
+          <section aria-label="Trial balance">
+            <div className="activity-heading">
+              <h2>Trial balance · all accounts</h2>
+              <Badge value={b.balanced ? 'BALANCED' : 'DRIFT'} />
+            </div>
+            <p>
+              {when(b.asOf)} IST · The account filter limits journals. Payment
+              ID filters both journals and posting completeness.
+            </p>
+            <Figures
+              rows={{
+                Debits: money(b.debitPaise),
+                Credits: money(b.creditPaise),
+                Drift: money(b.driftPaise),
+              }}
+            />
+          </section>
+        )}
+      </State>
       <Card name="Account activity">
         <Filters>
           <label>
@@ -105,6 +127,8 @@ export function Ledger() {
           {entries.data && (
             <>
               <Table
+                rowKeys={entries.data.items.map((j) => j.id)}
+                numeric={['Debit', 'Credit']}
                 columns={[
                   'Journal',
                   'Payment',
@@ -138,18 +162,20 @@ export function Ledger() {
         <State q={controls}>
           {c && (
             <>
-              <div className="pad summary">
-                {Object.entries({
-                  'Expected net': money(c.expected.netPaise),
-                  'Posted net': money(c.posted.netPaise),
-                  Differences: c.differences,
-                  'Unresolved deliveries': c.unresolvedDeliveries,
-                }).map(([k, v]) => (
-                  <div key={k}>
-                    <small>{k}</small>
-                    <strong>{v}</strong>
-                  </div>
-                ))}
+              <div className="pad">
+                <Figures
+                  rows={{
+                    'Expected net': money(c.expected.netPaise),
+                    'Posted net': money(c.posted.netPaise),
+                    'Expected less posted': money(
+                      String(
+                        BigInt(c.expected.netPaise) - BigInt(c.posted.netPaise),
+                      ),
+                    ),
+                    Differences: c.differences,
+                    'Unresolved deliveries': c.unresolvedDeliveries,
+                  }}
+                />
               </div>
               {c.examples.length > 0 && (
                 <Table
@@ -164,51 +190,46 @@ export function Ledger() {
           )}
         </State>
       </Card>
-      <Card
-        name="Trial balance · all accounts"
-        action={b && <Badge value={b.balanced ? 'BALANCED' : 'DRIFT'} />}
-      >
-        <State q={balance}>
-          {b && (
-            <>
-              <div className="pad">
-                <p>
-                  {when(b.asOf)} IST · Drift {money(b.driftPaise)}
-                </p>
-              </div>
-              <Table
-                columns={['Account', 'Debits', 'Credits', 'Balance']}
-                rows={[
-                  ...b.accounts.map((a) => [
-                    <button
-                      className="link"
-                      onClick={() => {
-                        const next = new URLSearchParams(p)
-                        next.delete('cursor')
-                        next.delete('paymentId')
-                        next.set('account', a.id)
-                        set(next)
-                        window.scrollTo(0, 0)
-                      }}
-                    >
-                      {a.id}
-                    </button>,
-                    money(a.debitPaise),
-                    money(a.creditPaise),
-                    money(a.balancePaise),
-                  ]),
-                  [
-                    <strong>Total</strong>,
-                    money(b.debitPaise),
-                    money(b.creditPaise),
-                    money(b.driftPaise),
-                  ],
-                ]}
-              />
-            </>
-          )}
-        </State>
-      </Card>
+      {b && (
+        <Card name="Account balances">
+          <div className="pad">
+            <p>
+              Select an account to filter journals and clear the payment filter.
+            </p>
+          </div>
+          <Table
+            rowKeys={[...b.accounts.map((a) => a.id), 'totals']}
+            numeric={['Debits', 'Credits', 'Balance']}
+            columns={['Account', 'Debits', 'Credits', 'Balance']}
+            rows={[
+              ...b.accounts.map((a) => [
+                <button
+                  className="link"
+                  onClick={() => {
+                    const next = new URLSearchParams(p)
+                    next.delete('cursor')
+                    next.delete('paymentId')
+                    next.set('account', a.id)
+                    set(next)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  {a.id}
+                </button>,
+                money(a.debitPaise),
+                money(a.creditPaise),
+                money(a.balancePaise),
+              ]),
+              [
+                <strong>Total</strong>,
+                money(b.debitPaise),
+                money(b.creditPaise),
+                money(b.driftPaise),
+              ],
+            ]}
+          />
+        </Card>
+      )}
       {journal && (
         <Dialog
           name={title(journal.kind) + ' journal'}
@@ -220,17 +241,24 @@ export function Ledger() {
               Journal: journal.id,
               Source: journal.sourceId,
               'Recorded · IST': when(journal.recordedAt),
-              Debit: money(journal.debitPaise),
-              Credit: money(journal.creditPaise),
+              'Effective · IST': when(journal.effectiveAt),
             }}
           />
           <Table
-            columns={['Account', 'Side', 'Amount']}
-            rows={journal.postings.map((a) => [
-              a.accountId,
-              title(a.side),
-              money(a.amountPaise),
-            ])}
+            numeric={['Debit', 'Credit']}
+            columns={['Account', 'Debit', 'Credit']}
+            rows={[
+              ...journal.postings.map((a) => [
+                a.accountId,
+                a.side === 'DEBIT' ? money(a.amountPaise) : null,
+                a.side === 'CREDIT' ? money(a.amountPaise) : null,
+              ]),
+              [
+                <strong>Total</strong>,
+                <strong>{money(journal.debitPaise)}</strong>,
+                <strong>{money(journal.creditPaise)}</strong>,
+              ],
+            ]}
           />
         </Dialog>
       )}

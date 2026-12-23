@@ -1,4 +1,10 @@
-import { useRef, useEffect, useId, type ReactNode } from 'react'
+import {
+  useRef,
+  useLayoutEffect,
+  useId,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
@@ -10,13 +16,56 @@ import {
   ChevronLeft,
 } from 'lucide-react'
 import { title } from './format'
-export function Alert({ text }: { text?: string }) {
+export function Button({
+  busy = false,
+  pending = 'Submitting…',
+  type = 'button',
+  disabled,
+  children,
+  ...props
+}: ComponentPropsWithoutRef<'button'> & { busy?: boolean; pending?: string }) {
+  return (
+    <button
+      {...props}
+      type={type}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+    >
+      {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+      {busy ? pending : children}
+    </button>
+  )
+}
+
+export function Alert({ text, id }: { text?: string; id?: string }) {
   return text ? (
-    <div role="alert" className="alert">
-      <AlertCircle size={17} />
+    <div id={id} role="alert" className="alert">
+      <AlertCircle aria-hidden="true" size={17} />
       {text}
     </div>
   ) : null
+}
+function Placeholder({
+  loading = false,
+  children,
+}: {
+  loading?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      className="empty"
+      role={loading ? 'status' : undefined}
+      aria-live="polite"
+    >
+      {loading ? (
+        <LoaderCircle aria-hidden="true" className="animate-spin" />
+      ) : (
+        <Inbox aria-hidden="true" />
+      )}
+      <span>{children}</span>
+    </div>
+  )
 }
 export function State({
   q,
@@ -24,27 +73,31 @@ export function State({
 }: {
   q: {
     isPending: boolean
+    isFetching?: boolean
     error: Error | null
     refetch: () => unknown
     data: unknown
   }
   children?: ReactNode
 }) {
-  if (q.isPending)
-    return (
-      <div className="empty" role="status">
-        <LoaderCircle className="animate-spin" />
-        Loading…
-      </div>
-    )
+  if (q.isPending) return <Placeholder loading>Loading…</Placeholder>
   return (
     <>
       {q.error && (
-        <div className="row">
+        <div className="row request-error">
           <Alert
-            text={(q.data ? 'Showing saved results. ' : '') + q.error.message}
+            text={
+              (q.data != null ? 'Showing saved results. ' : '') +
+              q.error.message
+            }
           />
-          <button onClick={() => q.refetch()}>Retry</button>
+          <Button
+            busy={q.isFetching}
+            pending="Retrying…"
+            onClick={() => q.refetch()}
+          >
+            Retry
+          </Button>
         </div>
       )}
       {q.data != null && children}
@@ -67,7 +120,7 @@ export function Head({
       {back && (
         <Link className="back" to={back}>
           <ArrowLeft size={15} /> Back to{' '}
-          {title(back.split('/')[1].split('?')[0])}
+          {title(back.split('/')[1].split(/[?#]/)[0])}
         </Link>
       )}
       <div className="head">
@@ -99,6 +152,42 @@ export function Card({
     </section>
   )
 }
+export function Figures({ rows }: { rows: Record<string, ReactNode> }) {
+  return (
+    <dl className="figures">
+      {Object.entries(rows).map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+export function StatusLinks({ values }: { values: Record<string, string> }) {
+  const [params] = useSearchParams()
+  return (
+    <div className="status-links" role="group" aria-label="Quick filters">
+      {Object.entries(values).map(([value, label]) => {
+        const next = new URLSearchParams(params)
+        next.delete('cursor')
+        if (value) next.set('status', value)
+        else next.delete('status')
+        return (
+          <Link
+            key={value}
+            to={{ search: next.toString() }}
+            aria-current={
+              (params.get('status') ?? '') === value ? 'page' : undefined
+            }
+          >
+            {label}
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
 export function Badge({ value }: { value: string }) {
   const kind =
     /^(CAPTURED|SUCCEEDED|COMPLETED|CONFIRMED|RESOLVED|READY|RECONCILED|LINE_MATCHED|BALANCED|COMPLETE|SUCCESS|APPLIED)$/.test(
@@ -119,26 +208,28 @@ export function Badge({ value }: { value: string }) {
 export function Table({
   columns,
   rows,
+  rowKeys,
+  numeric = [],
   empty = 'No records to display',
 }: {
   columns: string[]
+  rowKeys?: readonly (string | number)[]
+  numeric?: readonly string[]
   rows: ReactNode[][]
   empty?: string
 }) {
-  if (!rows.length)
-    return (
-      <div className="empty">
-        <Inbox />
-        {empty}
-      </div>
-    )
+  if (!rows.length) return <Placeholder>{empty}</Placeholder>
   return (
     <div className="tablebox">
       <table>
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c} scope="col">
+              <th
+                key={c}
+                scope="col"
+                className={numeric.includes(c) ? 'numeric' : undefined}
+              >
                 {c}
               </th>
             ))}
@@ -146,9 +237,15 @@ export function Table({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i}>
+            <tr key={rowKeys?.[i] ?? i}>
               {r.map((cell, j) => (
-                <td key={j} data-label={columns[j]}>
+                <td
+                  key={j}
+                  data-label={columns[j]}
+                  className={
+                    numeric.includes(columns[j]) ? 'numeric' : undefined
+                  }
+                >
                   <div>{cell ?? '—'}</div>
                 </td>
               ))}
@@ -198,11 +295,25 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     id = useId()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
+    const trigger = document.activeElement
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true })
+    }
   }, [])
+  useLayoutEffect(() => {
+    // Review steps replace the previously focused form control.
+    const el = ref.current!
+    const field = el.querySelector<HTMLElement>(
+      'form:not([hidden]) input:not([type="hidden"]):not(:disabled), form:not([hidden]) textarea:not(:disabled), form:not([hidden]) select:not(:disabled)',
+    )
+    const target = field ?? el.querySelector('h2')
+    target?.focus()
+  }, [name])
   return (
     <dialog
       ref={ref}
@@ -213,10 +324,17 @@ export function Dialog({
       }}
     >
       <div className="bar">
-        <h2 id={id}>{name}</h2>
-        <button disabled={busy} aria-label="Close" onClick={close}>
-          <X size={17} />
-        </button>
+        <h2 id={id} tabIndex={-1}>
+          {name}
+        </h2>
+        <Button
+          className="icon"
+          disabled={busy}
+          aria-label="Close"
+          onClick={close}
+        >
+          <X aria-hidden="true" size={17} />
+        </Button>
       </div>
       <div className="pad">{children}</div>
     </dialog>
@@ -239,13 +357,13 @@ export function Next({
   }
   return (
     <div className="pager">
-      <button disabled={!p.has(field)} onClick={() => go()}>
+      <Button disabled={!p.has(field)} onClick={() => go()}>
         <ChevronLeft size={15} />
         First page
-      </button>
-      <button disabled={!cursor} onClick={() => go(cursor)}>
+      </Button>
+      <Button disabled={!cursor} onClick={() => go(cursor)}>
         Next <ChevronRight size={15} />
-      </button>
+      </Button>
     </div>
   )
 }
@@ -253,6 +371,7 @@ export function Filters({ children }: { children: ReactNode }) {
   const [p, set] = useSearchParams()
   return (
     <form
+      autoComplete="off"
       className="filters"
       key={p.toString()}
       onSubmit={(e) => {
@@ -266,10 +385,10 @@ export function Filters({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <button className="primary">Apply</button>
-      <button type="button" onClick={() => set({})}>
-        Clear
-      </button>
+      <Button type="submit" className="primary">
+        Apply
+      </Button>
+      <Button onClick={() => set({})}>Clear</Button>
     </form>
   )
 }
@@ -321,9 +440,12 @@ export function Confirm({
   return (
     <>
       <Alert text={error} />
-      <button className="primary" disabled={busy}>
-        {busy ? 'Submitting…' : label}
-      </button>
+      <Button type="submit" className="primary" busy={busy}>
+        {label}
+      </Button>
+      <span className="sr-only" aria-live="polite">
+        {busy ? 'Submitting…' : ''}
+      </span>
     </>
   )
 }
@@ -336,7 +458,7 @@ export function Note() {
         name="reason"
         maxLength={256}
         minLength={3}
-        placeholder="Describe why this action is needed"
+        placeholder="Describe why this action is needed…"
       />
     </label>
   )

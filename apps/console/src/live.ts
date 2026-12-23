@@ -35,6 +35,13 @@ export function useLive() {
   const [live, set] = useState(false)
   useEffect(() => {
     if (!user.roles.length) return
+    if (document.documentElement.dataset.guest === 'true') {
+      const poll = setInterval(() => {
+        if (!document.hidden)
+          void cache.invalidateQueries({ queryKey: ['data'] })
+      }, 5000)
+      return () => clearInterval(poll)
+    }
     const socket = io({
       transports: ['websocket'],
       auth: { csrfToken },

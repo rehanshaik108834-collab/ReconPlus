@@ -1,3 +1,6 @@
+import { Journey } from './journey'
+import { Experiments } from './experiments'
+import { Store } from './store'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -43,6 +46,9 @@ function Pages() {
         path="/ledger"
         element={rights.finance ? <Ledger /> : <Restricted />}
       />
+      {rights.store && <Route path="/experiments" element={<Experiments />} />}
+      {rights.store && <Route path="/journey" element={<Journey />} />}
+      {rights.store && <Route path="/store" element={<Store />} />}
       <Route path="/overview" element={<OverviewPage />} />
       <Route path="/payments" element={<Payments />} />
       <Route path="/payments/:id" element={<PaymentDetail />} />
