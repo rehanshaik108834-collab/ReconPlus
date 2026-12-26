@@ -1,0 +1,103 @@
+.journey {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.journey-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px 16px;
+}
+.journey-track li {
+  border-top: 3px solid var(--line);
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+.journey-track .passed {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+.journey-track [aria-current] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.journey-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 64px);
+  align-items: start;
+}
+.journey-task {
+  padding: clamp(16px, 2.5vw, 36px);
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+}
+.journey-task h2 {
+  font: normal clamp(2rem, 3.2vw, 3.5rem)/1.06 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.journey-item {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.journey-item svg {
+  width: 100%;
+  height: auto;
+}
+.journey small,
+.journey p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.journey small {
+  font-size: var(--text-label);
+}
+.journey-books,
+.journey-proof {
+  border-top: 2px solid var(--color-ink);
+  padding-top: 16px;
+}
+.journey-books details {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.journey-books summary {
+  padding-block: 12px;
+}
+.journey-books details .press-line {
+  padding-block: 12px;
+}
+.journey .primary {
+  min-height: 44px;
+}
+@media (max-width: 60rem) {
+  .journey-layout {
+    grid-template-columns: 1fr;
+  }
+  .journey-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 0;
+  }
+  .journey-track li {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 26rem) {
+  .journey-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.journey .row {
+  column-gap: 20px;
+}
+.journey .row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}

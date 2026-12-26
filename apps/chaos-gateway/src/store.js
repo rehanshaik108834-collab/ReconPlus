@@ -1,3 +1,4 @@
+import { recoveryPolicy } from '@reconplus/contracts/sandbox.js'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { transaction } from '@reconplus/messaging/database.js'
@@ -87,6 +88,21 @@ export function executeOnce(db, input) {
     const isRefund = 'chargeProviderId' in input
     if (isRefund) await checkBalance(client, input)
     let rules = scenario.parse({ seed: 0 })
+    // Only the isolated store's declined test card has this server-issued reference.
+    if (
+      process.env.SANDBOX_STORE === '1' &&
+      !isRefund &&
+      !input.scenarioId &&
+      input.gateway === 'MOCK_STRIPE' &&
+      /^PRESS-D-[a-f0-9-]{36}$/.test(input.orderRef)
+    )
+      rules = scenario.parse({ seed: 0, failureBps: 10000 })
+    const policy = recoveryPolicy(
+      input.orderRef,
+      process.env.SANDBOX_STORE === '1',
+    )
+    if (policy && !isRefund && !input.scenarioId)
+      rules = scenario.parse({ seed: 0, ...policy.delivery })
     let offset = 0
     if (input.scenarioId) {
       const {

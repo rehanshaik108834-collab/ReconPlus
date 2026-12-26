@@ -1,0 +1,135 @@
+.press-title,
+.press-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.press-title {
+  border-block: 1px solid var(--line);
+  padding-block: 18px;
+  margin-bottom: 28px;
+}
+.press-title h1,
+.press-slip h2 {
+  font: normal clamp(2.2rem, 4vw, 4rem)/1 var(--font-display);
+  letter-spacing: -0.05em;
+}
+.press-title > span,
+.press small,
+.press p {
+  color: var(--muted);
+}
+.press-title > span {
+  margin-right: auto;
+  font-size: var(--text-label);
+}
+.press-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(292px, 30%);
+  gap: clamp(20px, 3vw, 56px);
+  align-items: start;
+}
+.press-prints {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 24px);
+  margin-top: 16px;
+}
+.press-prints article {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.press h3 {
+  font: normal 1.45rem/1.1 var(--font-display);
+  margin-top: 10px;
+}
+.press-art,
+.press-preview {
+  display: grid;
+  background: #dedbd1;
+  border: 0;
+  border-radius: 0;
+  padding: 14%;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4/5;
+}
+.press-art svg,
+.press-preview svg {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  box-shadow:
+    0 3px 6px #35251530,
+    0 14px 20px #35251516;
+  border: 6px solid #fffaf0;
+}
+.press-art:enabled:hover {
+  background: #d5d0c4;
+}
+.press-preview {
+  max-width: min(245px, 36vh);
+  margin: auto;
+}
+.press-line {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.press-line strong {
+  white-space: nowrap;
+}
+#basket,
+.press-slip {
+  background: var(--color-surface);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+#basket button:not(.primary) {
+  min-width: 38px;
+}
+.press-slip {
+  max-width: 600px;
+  margin: 0 auto;
+}
+.press-history {
+  margin-top: 32px;
+}
+.press-history a {
+  padding-block: 16px;
+}
+@media (max-width: 1120px) {
+  .press-grid {
+    grid-template-columns: 1fr;
+  }
+  #basket {
+    scroll-margin-top: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .press-prints {
+    grid-template-columns: 1fr;
+  }
+  .press-prints article {
+    grid-template-columns: 40% 1fr;
+    align-items: center;
+    column-gap: 20px;
+  }
+  .press-art {
+    grid-row: span 3;
+  }
+  .press-title > span {
+    order: 3;
+    width: 100%;
+  }
+  .press-prints button {
+    min-height: 44px;
+  }
+  .press h3 {
+    margin: 0;
+  }
+}

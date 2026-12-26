@@ -1,3 +1,4 @@
+import { sourcePredicate, sourceValues } from './sources.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { setImmediate as nextTurn } from 'node:timers/promises'
 import { transaction } from '@reconplus/messaging/database.js'
@@ -320,7 +321,7 @@ export async function listPayments(db, merchant, q) {
  AND ($5::timestamptz IS NULL OR a.created_at>=$5) AND ($6::timestamptz IS NULL OR a.created_at<$6)
  AND ($7::timestamptz IS NULL OR (a.created_at,a.id)<($7,$8::uuid))
  AND ($10::text IS NULL OR o.order_ref=$10 OR a.provider_id=$10 OR a.id::text=lower($10))
- ORDER BY a.created_at DESC,a.id DESC LIMIT $9`,
+ AND ${sourcePredicate(11)} ORDER BY a.created_at DESC,a.id DESC LIMIT $9`,
     [
       merchant,
       q.gateway,
@@ -332,6 +333,7 @@ export async function listPayments(db, merchant, q) {
       cursor?.[1],
       limit + 1,
       q.search,
+      ...sourceValues(q.sandboxScope),
     ],
   )
   const items = result.rows

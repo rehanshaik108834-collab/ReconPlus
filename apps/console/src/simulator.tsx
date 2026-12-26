@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCommand, useRead } from './api'
 import { resource, ids, gateway, title } from './format'
-import { Head, Card, Fields, Confirm, Badge, State } from './ui'
+import { Head, Card, Fields, Figures, Confirm, Badge, State } from './ui'
 import { ScopeFields } from './recon'
 type Progress = {
   gateway: string
@@ -29,10 +29,22 @@ type Job = {
   bankUrl?: string
 } & (Progress | { items?: never; pending?: never })
 function BurstResult({ job }: { job: Progress }) {
+  const [filter, filterBy] = useState('all')
+  const matches = job.items
+    .map((item, index) => ({ item, index }))
+    .filter(
+      ({ item }) =>
+        filter === 'all' ||
+        (filter === 'recovered'
+          ? item.recovered
+          : filter === 'held'
+            ? !!item.failureId
+            : item.status.toLowerCase() === filter),
+    )
   const settled = job.count - job.pending
   return (
     <div className="burst stack">
-      <div className="row">
+      <div className="row" aria-live="polite">
         <strong>
           {gateway(job.gateway)} · {settled} of {job.count} finished
         </strong>
@@ -40,14 +52,14 @@ function BurstResult({ job }: { job: Progress }) {
         <span>{job.recovered} recovered by lookup</span>
       </div>
       <progress aria-label="Burst progress" value={settled} max={job.count} />
-      <div className="row">
-        <Badge value="CAPTURED" />
-        {job.captured}
-        <Badge value="FAILED" />
-        {job.failed}
-        <Badge value="PENDING" />
-        {job.pending}
-      </div>
+      <Figures
+        rows={{
+          Captured: job.captured,
+          Failed: job.failed,
+          Pending: job.pending,
+          Recovered: job.recovered,
+        }}
+      />
       {job.items.some((i) => i.failureId) && (
         <p>
           Review held callbacks before replay.{' '}
@@ -68,8 +80,23 @@ function BurstResult({ job }: { job: Progress }) {
       )}
       <details>
         <summary>Inspect burst payments</summary>
+        <label>
+          Burst results
+          <select
+            aria-label="Burst results"
+            value={filter}
+            onChange={(e) => filterBy(e.target.value)}
+          >
+            <option value="all">All payments</option>
+            <option value="failed">Failed</option>
+            <option value="recovered">Recovered by lookup</option>
+            <option value="held">Held for replay</option>
+            <option value="captured">Captured</option>
+          </select>
+        </label>
         <div className="burst-items">
-          {job.items.map((item, i) => (
+          {!matches.length && <p>No payments match this filter.</p>}
+          {matches.map(({ item, index: i }) => (
             <div className="row" key={item.paymentId}>
               <Link
                 className="mono"
@@ -106,6 +133,17 @@ const presets = {
     outOfOrder: true,
   },
 }
+const descriptions: Record<keyof typeof presets, string> = {
+  normal: 'Payments follow the normal gateway flow.',
+  decline: 'Every payment is declined. Check the failed attempts in Payments.',
+  duplicate:
+    'Three duplicate callbacks test whether each payment is recorded once.',
+  dropped: 'Callbacks are withheld. Watch for recovery by provider lookup.',
+  late: 'Callbacks arrive one minute late. Watch the pending state.',
+  reordered: 'Callbacks arrive out of order. Inspect the payment timeline.',
+  mixed:
+    'Declines and missing callbacks are combined with duplicates and out-of-order delivery.',
+}
 export function Simulator() {
   const [p, set] = useSearchParams()
   const job = p.get('job')
@@ -128,6 +166,33 @@ export function Simulator() {
         name="Simulator"
         hint="Generate synthetic evidence and configure isolated gateway scenarios."
       />
+      <div
+        className="status-links tools"
+        role="group"
+        aria-label="Jump to simulator controls"
+      >
+        {Object.entries({
+          seed: 'Scenario',
+          burstScenario: 'Burst',
+          scenarioId: 'Clock',
+          payoutRef: 'Payout',
+        }).map(([name, label]) => (
+          <button
+            key={name}
+            type="button"
+            className="link"
+            onClick={() => {
+              const target = document.querySelector<HTMLInputElement>(
+                'main input[name="' + name + '"]',
+              )
+              target?.focus({ preventScroll: true })
+              target?.scrollIntoView({ block: 'center' })
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {job && (
         <State q={q}>
           {r && (
@@ -146,7 +211,7 @@ export function Simulator() {
                       : {}),
                   }}
                 />
-                {r.items && <BurstResult job={r} />}
+                {r.items && <BurstResult key={r.jobId} job={r} />}
                 {r.providerUrl && r.bankUrl && (
                   <div className="row">
                     <a
@@ -216,6 +281,9 @@ export function Simulator() {
                   </option>
                 </select>
               </label>
+              <p className="preset-note" aria-live="polite">
+                {descriptions[preset]}
+              </p>
               <button type="reset" onClick={() => choose('normal')}>
                 Reset settings
               </button>
