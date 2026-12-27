@@ -1,6 +1,6 @@
 services:
   ledger-test:
-    platform: linux/amd64
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     volumes:

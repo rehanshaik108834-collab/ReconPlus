@@ -5,6 +5,11 @@ export function model(config, project, secrets, port) {
   const spec = JSON.parse(config)
   assert.equal(spec.name, project)
   delete spec.services.console
+  const platform = spec.services.migrate.platform
+  assert.ok(
+    platform === 'linux/amd64' || platform === 'linux/arm64',
+    'Unsupported sandbox platform',
+  )
   for (const ref of Object.values(spec.secrets)) {
     assert.equal(ref.file, resolve('.secrets', basename(ref.file)))
     ref.file = join(secrets, basename(ref.file))
@@ -22,6 +27,7 @@ export function model(config, project, secrets, port) {
     assert.ok(!resource.external)
   }
   for (const [name, service] of Object.entries(spec.services)) {
+    assert.equal(service.platform, platform, 'Mixed sandbox platforms: ' + name)
     delete service.build
     if (['chaos-gateway', 'payments', 'recon-events'].includes(name))
       service.environment = { ...service.environment, SANDBOX_STORE: '1' }

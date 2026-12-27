@@ -3,6 +3,7 @@ services:
     environment:
       NODE_ENV: test
   gateway-proxy:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/payments/proxy.mjs']
@@ -24,6 +25,7 @@ services:
     networks:
       default:
         aliases: [webhook-intake]
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/gateway/receiver.mjs']

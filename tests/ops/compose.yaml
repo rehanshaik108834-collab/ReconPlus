@@ -4,6 +4,7 @@ services:
     environment:
       OPS_ORIGIN: http://127.0.0.1:4000
   ops-test:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     volumes:

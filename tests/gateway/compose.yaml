@@ -3,6 +3,7 @@ services:
     networks:
       default:
         aliases: [webhook-intake]
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-gateway:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'tests/gateway/receiver.mjs']

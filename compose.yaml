@@ -1,7 +1,12 @@
 name: reconplus
+# Check the exact readiness status without starting another Node runtime.
+x-ready: &ready >-
+  exec 3<>/dev/tcp/127.0.0.1/$$1;
+  printf 'GET /health/ready HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nConnection: close\r\n\r\n' "$$1" >&3;
+  head -n 1 <&3 | grep -Eq '^HTTP/1[.]1 200 '
 x-worker: &worker
+  platform: ${RECONPLUS_PLATFORM:-linux/amd64}
   image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
-  platform: linux/amd64
   pull_policy: never
   profiles: [demo]
   depends_on:
@@ -21,7 +26,7 @@ services:
     secrets: [ops]
   ops-api:
     profiles: [demo]
-    platform: linux/amd64
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/ops-api/src/server.js']
@@ -52,13 +57,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4000/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4000']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -71,7 +70,7 @@ services:
     secrets: [recon]
   recon:
     profiles: [demo]
-    platform: linux/amd64
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/reconciliation/src/server.js']
@@ -92,13 +91,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4004/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4004']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -111,7 +104,7 @@ services:
     secrets: [ledger]
   ledger:
     profiles: [demo]
-    platform: linux/amd64
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     pull_policy: never
     command: ['node', 'apps/ledger/src/server.js']
@@ -124,13 +117,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4003/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4003']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -150,12 +137,12 @@ services:
     secrets: [payments, gateway_client]
   webhook-intake:
     profiles: [demo]
-    platform: linux/amd64
     build:
       context: .
       dockerfile: apps/webhook-intake/Dockerfile
       args:
         RECONPLUS_IMAGE_TAG: '${RECONPLUS_IMAGE_TAG:-local}'
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-events:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
@@ -166,13 +153,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4002/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4002']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -184,6 +165,7 @@ services:
     build:
       context: .
       dockerfile: apps/payments/Dockerfile
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-payments:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
@@ -204,13 +186,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4001/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4001']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -222,6 +198,7 @@ services:
     build:
       context: .
       dockerfile: apps/chaos-gateway/Dockerfile
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-gateway:${RECONPLUS_IMAGE_TAG:-local}
     environment:
       NODE_ENV: development
@@ -234,13 +211,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'fetch("http://127.0.0.1:4005/health/ready").then(r=>process.exit(r.ok?0:1))',
-        ]
+      test: ['CMD', 'bash', '-ec', *ready, 'readiness', '4005']
       start_period: 30s
       start_interval: 3s
       interval: 15s
@@ -249,8 +220,8 @@ services:
     stop_grace_period: 30s
 
   shared-test:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     profiles: [test]
-    platform: linux/amd64
     build:
       context: .
       dockerfile: tests/integration/Dockerfile
@@ -261,6 +232,7 @@ services:
       - ./infra/postgres:/migrations:ro
 
   postgres:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: postgres:19-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres
@@ -275,8 +247,8 @@ services:
       retries: 30
 
   migrate:
-    platform: linux/amd64
     build: ./infra/tools
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: reconplus-tools:${RECONPLUS_IMAGE_TAG:-local}
     depends_on:
       postgres:
@@ -292,6 +264,7 @@ services:
       - ./apps/ops-api/migrations:/ops-migrations:ro
 
   redpanda:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: docker.redpanda.com/redpandadata/redpanda:v26.3.2@sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd
     command:
       - redpanda
@@ -315,6 +288,7 @@ services:
       retries: 30
 
   console:
+    platform: ${RECONPLUS_PLATFORM:-linux/amd64}
     image: docker.redpanda.com/redpandadata/console:v3.15.0@sha256:aa055a971965606f89c00cc2367e38c95f93f0cb3a4ff96701cbb117af8e23f8
     depends_on:
       redpanda:

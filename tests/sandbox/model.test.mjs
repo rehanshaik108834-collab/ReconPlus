@@ -6,11 +6,13 @@ function config() {
     name: 'rp-test',
     services: {
       'ops-api': {
+        platform: 'linux/amd64',
         networks: { default: null },
         ports: [{ host_ip: '127.0.0.1', published: '41234' }],
         environment: { OPS_ORIGIN: 'http://127.0.0.1:41234' },
       },
       migrate: {
+        platform: 'linux/amd64',
         networks: { default: null },
         volumes: [
           {
@@ -77,7 +79,10 @@ it.each([
 it('bounds disposable services including the broker and database', () => {
   const spec = config()
   for (const name of ['redpanda', 'postgres'])
-    spec.services[name] = { networks: { default: null } }
+    spec.services[name] = {
+      platform: 'linux/amd64',
+      networks: { default: null },
+    }
   const { services } = convert(spec)
   expect(services.redpanda.mem_limit).toBe('1536m')
   expect(services.postgres.mem_limit).toBe('768m')
@@ -92,4 +97,31 @@ it('bounds disposable services including the broker and database', () => {
       },
     })
   }
+})
+
+it.each(['linux/amd64', 'linux/arm64'])(
+  'preserves a uniform %s platform',
+  (platform) => {
+    const spec = config()
+    for (const service of Object.values(spec.services))
+      service.platform = platform
+    const { services } = convert(spec)
+    for (const service of Object.values(services))
+      expect(service.platform).toBe(platform)
+  },
+)
+
+it.each(['linux/386', undefined, ''])(
+  'rejects unsupported platform %s',
+  (platform) => {
+    const spec = config()
+    spec.services.migrate.platform = platform
+    expect(() => convert(spec)).toThrow('Unsupported sandbox platform')
+  },
+)
+
+it('rejects mixed sandbox platforms before provisioning', () => {
+  const spec = config()
+  spec.services['ops-api'].platform = 'linux/arm64'
+  expect(() => convert(spec)).toThrow('Mixed sandbox platforms')
 })
