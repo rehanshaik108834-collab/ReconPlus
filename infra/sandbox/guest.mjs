@@ -1,3 +1,4 @@
+import { trustedRequest } from './boundary.mjs'
 import { experiments } from './experiments.mjs'
 import { catalog, purchase } from './catalog.mjs'
 import { limits, throttle } from './limits.mjs'
@@ -10,7 +11,7 @@ import { resolve } from 'node:path'
 const token = () => randomBytes(32).toString('hex')
 const idleLimit = 10 * 60 * 1000
 const lifetime = 20 * 60 * 1000
-const options = { httpOnly: true, sameSite: 'strict', path: '/api/v1' }
+
 const current = '/api/v1/sessions/current'
 const uuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}'
 const allowed = new RegExp(
@@ -26,14 +27,27 @@ const allowed = new RegExp(
     uuid +
     ')?)$',
 )
-function cookie(req) {
+function cookie(req, name) {
   const values = (req.get('cookie') ?? '')
     .split(';')
     .map((s) => s.trim())
-    .filter((s) => s.startsWith('rp_guest='))
-  return values.length === 1 ? values[0].slice(9) : null
+    .filter((s) => s.startsWith(name + '='))
+  return values.length === 1 ? values[0].slice(name.length + 1) : null
 }
 export function gateway(slot, origin, html, now = () => Date.now()) {
+  const secure = origin.startsWith('https://')
+  if (
+    new URL(origin).origin !== origin ||
+    (!secure && !origin.startsWith('http://127.0.0.1:'))
+  )
+    throw Error('Sandbox requires HTTPS or local preview')
+  const name = secure ? '__Host-rp_guest' : 'rp_guest'
+  const options = {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure,
+    path: secure ? '/' : '/api/v1',
+  }
   const app = express().disable('x-powered-by').disable('etag')
   const dist = resolve('apps/console/dist')
   const page = (
@@ -104,7 +118,7 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
     touch(next)
     void replace(v, next)
     return res
-      .cookie('rp_guest', next.token, {
+      .cookie(name, next.token, {
         ...options,
         maxAge: Math.max(1, next.endsAt - now()),
       })
@@ -147,16 +161,7 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
       'Content-Security-Policy':
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
     })
-    if (
-      req.get('host') !== new URL(origin).host ||
-      req.get('authorization') ||
-      (req.get('sec-fetch-site') &&
-        !['none', 'same-origin'].includes(req.get('sec-fetch-site')) &&
-        req.path.startsWith('/api/'))
-    )
-      return res.sendStatus(403)
-    if (req.method !== 'GET' && req.get('origin') !== origin)
-      return res.sendStatus(403)
+    if (!trustedRequest(req, origin)) return res.sendStatus(403)
     next()
   })
   app.use(
@@ -168,7 +173,7 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
     (_req, res) => res.type('html').send(page),
   )
   app.use(async (req, res) => {
-    const v = valid(visit) && cookie(req) === visit.token ? visit : null
+    const v = valid(visit) && cookie(req, name) === visit.token ? visit : null
     const entering = req.method === 'POST' && req.url === '/api/v1/guest'
     let wait = 0
     if (entering) wait = quota.entry()
@@ -213,7 +218,7 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
         }
         touch(visit)
         return res
-          .cookie('rp_guest', id, { ...options, maxAge: lifetime })
+          .cookie(name, id, { ...options, maxAge: lifetime })
           .sendStatus(204)
       } catch (error) {
         if (slot.owns(lease))
@@ -366,7 +371,7 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
         req.get('x-csrf-token') === v.session.csrfToken
       ) {
         retire()
-        return res.clearCookie('rp_guest', options).sendStatus(204)
+        return res.clearCookie(name, options).sendStatus(204)
       }
     }
     if (
@@ -414,9 +419,11 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
       reads--
     }
   })
-  app.use((err, req, res, next) =>
-    res.headersSent ? next(err) : res.sendStatus(503),
-  )
+  app.use(function unavailable(err, req, res, next) {
+    void err
+    void next
+    return res.headersSent ? res.destroy() : res.sendStatus(503)
+  })
   return {
     app,
     close() {

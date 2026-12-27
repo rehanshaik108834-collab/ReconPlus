@@ -19,15 +19,41 @@ export function model(config, project, secrets, port) {
   )
   assert.equal(bind.source, resolve('.secrets'))
   bind.source = secrets
+  const mounts = new Map([
+    ['/run/secrets', secrets],
+    ['/migrations', resolve('infra/postgres')],
+    ['/simulator-migrations', resolve('apps/chaos-gateway/migrations')],
+    ['/payments-migrations', resolve('apps/payments/migrations')],
+    ['/intake-migrations', resolve('apps/webhook-intake/migrations')],
+    ['/ledger-migrations', resolve('apps/ledger/migrations')],
+    ['/recon-migrations', resolve('apps/reconciliation/migrations')],
+    ['/ops-migrations', resolve('apps/ops-api/migrations')],
+  ])
   for (const [key, resource] of Object.entries({
     ...spec.volumes,
     ...spec.networks,
   })) {
     assert.equal(resource.name, project + '_' + key)
-    assert.ok(!resource.external)
+    assert.ok(!resource.external && !resource.driver_opts)
   }
   for (const [name, service] of Object.entries(spec.services)) {
     assert.equal(service.platform, platform, 'Mixed sandbox platforms: ' + name)
+    for (const option of [
+      'devices',
+      'device_cgroup_rules',
+      'cap_add',
+      'pid',
+      'ipc',
+      'uts',
+      'volumes_from',
+      'use_api_socket',
+      'security_opt',
+      'gpus',
+    ])
+      assert.ok(
+        !Object.hasOwn(service, option),
+        'Unexpected sandbox privilege: ' + option,
+      )
     delete service.build
     if (['chaos-gateway', 'payments', 'recon-events'].includes(name))
       service.environment = { ...service.environment, SANDBOX_STORE: '1' }
@@ -44,8 +70,13 @@ export function model(config, project, secrets, port) {
     )
     assert.deepEqual(Object.keys(service.networks), ['default'])
     for (const v of service.volumes ?? []) {
-      if (v.type === 'bind') assert.ok(name === 'migrate' && v.read_only)
-      else
+      if (v.type === 'bind') {
+        assert.ok(
+          name === 'migrate' && v.read_only === true && mounts.has(v.target),
+        )
+        assert.equal(v.source, mounts.get(v.target))
+        mounts.delete(v.target)
+      } else
         assert.ok(v.type === 'volume' && Object.hasOwn(spec.volumes, v.source))
     }
     if (name === 'ops-api') {
@@ -55,6 +86,7 @@ export function model(config, project, secrets, port) {
       assert.equal(service.environment.OPS_ORIGIN, origin)
     } else assert.ok(!service.ports?.length)
   }
+  assert.deepEqual(Object.keys(spec.networks), ['default'])
   spec.networks.default.internal = true
   spec.networks.entry = { name: project + '_entry' }
   spec.services['ops-api'].networks.entry = null

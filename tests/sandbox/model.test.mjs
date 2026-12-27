@@ -125,3 +125,27 @@ it('rejects mixed sandbox platforms before provisioning', () => {
   spec.services['ops-api'].platform = 'linux/arm64'
   expect(() => convert(spec)).toThrow('Mixed sandbox platforms')
 })
+it.each([
+  ['docker API', (s) => (s.services.migrate.use_api_socket = true)],
+  [
+    'additional mount',
+    (s) =>
+      s.services.migrate.volumes.push({
+        type: 'bind',
+        source: '/var/run/docker.sock',
+        read_only: true,
+      }),
+  ],
+  ['host process namespace', (s) => (s.services.migrate.pid = 'host')],
+  ['volume bind', (s) => (s.volumes.pgdata.driver_opts = { device: '/' })],
+  [
+    'unexpected port',
+    (s) => (s.services.migrate.ports = [{ published: '8080' }]),
+  ],
+  ['public ops', (s) => (s.services['ops-api'].ports[0].host_ip = '0.0.0.0')],
+  ['additional network', (s) => (s.networks.extra = { name: 'rp-test_extra' })],
+])('blocks %s before creation', (_, change) => {
+  const spec = config()
+  change(spec)
+  expect(() => convert(spec)).toThrow()
+})
