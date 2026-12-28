@@ -34,13 +34,12 @@ Follow the [live operations walkthrough](apps/console/README.md#live-operations-
 Phase 11 adds a [local operations API](apps/ops-api/README.md). Run
 `npm run ops:up` for the loopback API and its event worker, or
 `npm run ops:test` for the isolated integration suite. Check the
-[development tracker](DEVELOPMENT-TRACKER.md) for verification status.
+[verification notes](portfolio/evidence.md) for verification status.
 
 ## Reliability checks
 
 Phase 14 passed in one uninterrupted [full benchmark](docs/reliability/results.md)
-on 17 December 2026. See [START-HERE.md](START-HERE.md) to rescore the
-transferred evidence offline. Run `npm run load:smoke` for a short isolated
+on 17 December 2026. The [published measurements](portfolio/evidence.md) summarize that run. Raw replay inputs remain private. Run `npm run load:smoke` for a short isolated
 test or follow the [benchmark guide](docs/reliability/README.md) for a fresh run.
 
 ## Verify a settlement
@@ -104,7 +103,6 @@ changes. Keep workspace packages private and use ESM.
 - `packages/` holds shared libraries and workspace manifests.
 - `tests/foundation/` verifies npm package resolution and the environment example.
 - [Architecture](RECONPLUS-DESIGN.md) describes the proposed system.
-- [Development tracker](DEVELOPMENT-TRACKER.md) defines phase order and approval gates.
 
 ## Local infrastructure
 

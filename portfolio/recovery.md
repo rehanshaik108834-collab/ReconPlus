@@ -3,7 +3,7 @@
 Keep the ZIP and its adjacent SHA-256 file together. From PowerShell in the download directory, compare the checksum before extracting. Use a fresh directory outside a synced folder. A matching checksum detects corruption when the checksum comes from a trusted copy.
 
 ```powershell
-$zip = 'ReconPlus-v22.0.0.zip'
+$zip = 'ReconPlus-v1.0.0.zip'
 $expected = ((Get-Content "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
 $target = Join-Path $env:LOCALAPPDATA ("rp-" + [guid]::NewGuid())

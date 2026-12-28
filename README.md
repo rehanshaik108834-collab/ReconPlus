@@ -1,5 +1,9 @@
 # ReconPlus
 
+**Payment recovery and three-way reconciliation** · Node.js · TypeScript · React · PostgreSQL · Redpanda · Docker
+
+![ReconPlus payment story](docs/console/flow-1440.png)
+
 **Why did a ₹1,200 payment leave a merchant one paisa short on paper?**
 
 The customer paid once. The provider lost the confirmation. Later, its settlement report left out a refund. ReconPlus lets you trace both failures from checkout to the bank statement, correct the report and prove that replaying it leaves the books unchanged.
@@ -21,6 +25,37 @@ Start the [local sandbox](portfolio/recovery.md), open the dashboard and choose 
 | Rerun reconciliation   | The same five order journal IDs remain. There is no second settlement.                                    |
 
 For a different path, open **Visit store** and retry a declined order. In **Chaos simulator**, compare a normal run with a failure preset. Filter activity by source to keep the guide, sample records and experiments distinct.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React console] --> Guest[Visitor gateway] --> Ops[Operations API]
+  Ops --> Pay[Payments] --> Provider[Simulated provider]
+  Provider --> Intake[Webhook intake] --> Bus[Redpanda]
+  Pay <--> Bus
+  Bus --> Ledger[Ledger]
+  Ledger --> Bus
+  Bus --> Recon[Reconciliation]
+  Ops --> Recon
+```
+
+Service owners persist their records in PostgreSQL. An outbox stores outgoing events in the same transaction as the business change. Consumers record previously handled events to tolerate retries.
+
+<details>
+<summary>Explore the event trace and failure simulator</summary>
+
+![Payment event trace](docs/console/trace-desktop.png)
+
+![Controlled experiments](docs/console/lab-desktop.png)
+
+</details>
+
+## Verification
+
+Run `npm ci --ignore-scripts`, `npm run check` and `npm run console:build` from the repository root. The [workflow](.github/workflows/quality.yml) checks Node 22, 24 and 26. Docker integration and browser tests run separately.
+
+In a [local synthetic benchmark](portfolio/evidence.md), 15,000 payment requests were admitted over ten minutes. Replaying 1,000 signed callbacks added zero receipts or journals. The benchmark measured the backend separately from the single-visitor demo.
 
 ## Engineering choices
 

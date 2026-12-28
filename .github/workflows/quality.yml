@@ -1,5 +1,8 @@
-name: Foundation checks
-on: [push, pull_request]
+name: Quality
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -17,3 +20,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: npm run console:build
