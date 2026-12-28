@@ -111,7 +111,9 @@ async function pay(i) {
   assert.equal(res.status, 202)
   const { paymentId } = await res.json()
   for (let attempt = 0; attempt < 80; attempt++) {
-    const r = await fetch(url + '/' + paymentId, { headers: { authorization } })
+    const r = await fetch(url + '/' + paymentId, {
+      headers: { authorization, connection: 'close' },
+    })
     const payment = await r.json()
     if (payment.status === 'CAPTURED') return payment
     await delay(300)

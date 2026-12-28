@@ -8,6 +8,15 @@ import './story.css'
 
 const last = chapters.length - 1
 const preference = matchMedia('(prefers-reduced-motion: reduce)')
+function DashboardLink() {
+  return new URLSearchParams(location.search).get('sandbox') === 'offline' ? (
+    <span role="status">Sandbox offline</span>
+  ) : (
+    <a className="action" href="/overview">
+      Open dashboard ↗
+    </a>
+  )
+}
 function Story() {
   const [current, select] = useState(0)
   const [still, reduce] = useState(preference.matches)
@@ -240,9 +249,7 @@ function Story() {
               {playing ? 'Pause' : 'Play story'}
             </button>
           )}
-          <a className="action" href="/overview">
-            Open dashboard ↗
-          </a>
+          <DashboardLink />
         </header>
         <main id="story" tabIndex={-1}>
           <div className="stack">
@@ -345,9 +352,7 @@ function Story() {
             </p>
           ))}
         </details>
-        <a className="action" href="/overview">
-          Open dashboard ↗
-        </a>
+        <DashboardLink />
       </dialog>
     </div>
   )

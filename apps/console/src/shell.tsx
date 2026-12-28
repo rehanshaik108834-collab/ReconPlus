@@ -274,18 +274,50 @@ function GuestEntry({ ended }: { ended: boolean }) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const active = useRef(false)
-  async function enter() {
+  const [waiting, setWaiting] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  async function enter(leave = false) {
     if (active.current) return
+    window.clearTimeout(timer.current)
+    if (leave) timer.current = undefined
     active.current = true
     setBusy(true)
-    setNotice('Opening your private workspace…')
+    if (!waiting && !timer.current) setNotice('Opening your private workspace…')
     try {
       const result = await fetch('/api/v1/guest', {
         method: 'POST',
-        headers: { 'X-ReconPlus-Guest': 'enter' },
+        headers: {
+          'X-ReconPlus-Guest': 'enter',
+          'X-ReconPlus-Queue': leave ? 'leave' : 'join',
+        },
         redirect: 'error',
         signal: AbortSignal.timeout(20000),
       })
+      if (leave) {
+        setWaiting(false)
+        setNotice(
+          result.ok
+            ? 'You left the queue.'
+            : 'Automatic checks stopped. Your place will expire within a minute.',
+        )
+        return
+      }
+      if (result.status === 202) {
+        const { position } = await result.json()
+        if (!Number.isInteger(position) || position < 1 || position > 3)
+          throw Error()
+        setWaiting(true)
+        setNotice(
+          'Queue position ' +
+            position +
+            '. We’ll check again in 20 seconds. Keep this page open.',
+        )
+        timer.current = window.setTimeout(() => void enter(), 20000)
+        return
+      }
+      timer.current = undefined
+      setWaiting(false)
       if (result.status === 429) {
         setNotice(retryNotice(result))
         return
@@ -304,6 +336,7 @@ function GuestEntry({ ended }: { ended: boolean }) {
       }
       cache.setQueryData(['session'], session)
     } catch {
+      setWaiting(false)
       setNotice(
         'The sandbox isn’t ready yet. Try again shortly or explore the payment story.',
       )
@@ -325,10 +358,16 @@ function GuestEntry({ ended }: { ended: boolean }) {
         <button
           type="button"
           className="primary"
-          disabled={busy}
-          onClick={enter}
+          aria-disabled={busy}
+          onClick={() => void enter(waiting)}
         >
-          {busy ? 'Opening…' : notice ? 'Try again' : 'Enter sandbox'}
+          {waiting
+            ? 'Leave queue'
+            : busy
+              ? 'Opening…'
+              : notice
+                ? 'Try again'
+                : 'Enter sandbox'}
           <ArrowRight aria-hidden="true" />
         </button>
         <p role="status">
@@ -700,6 +739,9 @@ export function Access({ children }: { children: ReactNode }) {
       <main className="session-state">
         <Brand />
         <State q={q} />
+        {document.documentElement.dataset.guest === 'true' && (
+          <a href="/">Back to the payment story</a>
+        )}
       </main>
     )
   if (q.data?.resetting)

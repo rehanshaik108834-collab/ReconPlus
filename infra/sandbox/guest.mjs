@@ -1,3 +1,4 @@
+import { waitingRoom } from './resilience.mjs'
 import { trustedRequest } from './boundary.mjs'
 import { experiments } from './experiments.mjs'
 import { catalog, purchase } from './catalog.mjs'
@@ -34,7 +35,13 @@ function cookie(req, name) {
     .filter((s) => s.startsWith(name + '='))
   return values.length === 1 ? values[0].slice(name.length + 1) : null
 }
-export function gateway(slot, origin, html, now = () => Date.now()) {
+export function gateway(
+  slot,
+  origin,
+  html,
+  now = () => Date.now(),
+  meter = () => 'open',
+) {
   const secure = origin.startsWith('https://')
   if (
     new URL(origin).origin !== origin ||
@@ -57,6 +64,30 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
     '^/api/v1/guest/payments(?:/(' + uuid + ')/refund)?$',
   )
   const quota = limits(now)
+  const room = waitingRoom(now)
+  const ticket = secure ? '__Host-rp_wait' : 'rp_wait'
+  function status() {
+    const phase = meter()
+    const closed =
+      phase === 'closed' ||
+      ['blocked', 'closed', 'stopping'].includes(slot.state)
+    const admitting =
+      !closed &&
+      phase !== 'drain' &&
+      ['checking', 'occupied', 'ready', 'preparing', 'seeding'].includes(
+        slot.state,
+      )
+    if (!admitting) room.clear()
+    return {
+      phase,
+      state: slot.state,
+      closed,
+      admitting,
+      ready: admitting && slot.state === 'ready' && !visit && !room.size,
+      waiting: room.size,
+      reads,
+    }
+  }
   let reads = 0
   let visit
   function retire() {
@@ -173,6 +204,8 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
     (_req, res) => res.type('html').send(page),
   )
   app.use(async (req, res) => {
+    const health = status()
+    if (health.closed) return res.sendStatus(req.url === current ? 401 : 503)
     const v = valid(visit) && cookie(req, name) === visit.token ? visit : null
     const entering = req.method === 'POST' && req.url === '/api/v1/guest'
     let wait = 0
@@ -186,6 +219,26 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
     if (entering) {
       if (req.get('x-reconplus-guest') !== 'enter') return res.sendStatus(403)
       if (v) return res.sendStatus(204)
+      const id = cookie(req, ticket)
+      const mode = req.get('x-reconplus-queue')
+      if (mode === 'leave') {
+        room.leave(id)
+        return res.clearCookie(ticket, options).sendStatus(204)
+      }
+      if (!health.admitting) return res.sendStatus(503)
+      if (mode !== 'join' && room.size) return res.sendStatus(409)
+      if (mode === 'join') {
+        const turn = room.turn(id, slot.state === 'ready' && !visit)
+        if (turn) {
+          if (turn.full) return throttle(res, 60)
+
+          return res
+            .cookie(ticket, turn.id, { ...options, maxAge: 60000 })
+            .set('Retry-After', '20')
+            .status(202)
+            .json({ position: turn.position })
+        }
+      }
       if (visit?.session.resetting) return res.sendStatus(409)
       if (slot.state === 'ready') {
         const retry = quota.visits()
@@ -195,8 +248,10 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
       if (!lease) return res.sendStatus(slot.state === 'occupied' ? 409 : 503)
       try {
         const upstream = await slot.viewer(lease)
-        if (res.destroyed || !slot.owns(lease))
+        if (res.destroyed || !slot.owns(lease) || !status().admitting)
           throw Error('Admission interrupted')
+        room.leave(cookie(req, ticket))
+        if (cookie(req, ticket)) res.clearCookie(ticket, options)
         const id = token()
         const cancel = new AbortController()
         visit = {
@@ -426,7 +481,9 @@ export function gateway(slot, origin, html, now = () => Date.now()) {
   })
   return {
     app,
+    status,
     close() {
+      room.clear()
       if (visit) {
         clearTimeout(visit.timer)
         visit.cancel.abort()

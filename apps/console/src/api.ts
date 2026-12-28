@@ -155,6 +155,9 @@ export function useCommand() {
       void cache.invalidateQueries({ queryKey: ['data'] })
       done(data)
     } catch (e) {
+      // An accepted guest payment can consume the last attempt even when the response is lost.
+      if (path === '/guest/payments')
+        void cache.invalidateQueries({ queryKey: ['data'] })
       setError(message(e))
     } finally {
       lock.current = false
