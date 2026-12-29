@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowUpRight, Moon, ReceiptText, Sun } from 'lucide-react'
 import { chapters, sample } from './story-data'
 import { makeScene } from './receipt-scene'
 import brand from './brand.svg'
@@ -8,6 +9,26 @@ import './story.css'
 
 const last = chapters.length - 1
 const preference = matchMedia('(prefers-reduced-motion: reduce)')
+function ThemeToggle() {
+  const theme = window.reconTheme
+  const dark = useSyncExternalStore(
+    theme.subscribe,
+    () => document.documentElement.dataset.theme === 'dark',
+  )
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  const Icon = dark ? Sun : Moon
+  return (
+    <button
+      className="theme-toggle"
+      title={label}
+      aria-label={label}
+      onClick={() => theme.choose(dark ? 'light' : 'dark')}
+    >
+      <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+    </button>
+  )
+}
+
 function DashboardLink() {
   return new URLSearchParams(location.search).get('sandbox') === 'offline' ? (
     <span role="status">Sandbox offline</span>
@@ -215,6 +236,7 @@ function Story() {
             <img alt="" src={brand} width="32" height="32" />
             ReconPlus
           </button>
+          <ThemeToggle />
           <DashboardLink />
         </header>
         <main id="story" tabIndex={-1}>
@@ -258,6 +280,27 @@ function Story() {
           </div>
           <canvas aria-hidden="true" ref={canvas} width="900" height="900" />
         </main>
+        <button className="settlement" aria-haspopup="dialog" onClick={inspect}>
+          <span className="order">
+            <ReceiptText aria-hidden="true" size={26} strokeWidth={1.5} />
+            <span>
+              Simulated order<strong>#10482</strong>
+            </span>
+          </span>
+          <span>
+            Expected payout<strong>{sample.expected}</strong>
+          </span>
+          <span>
+            Bank deposit<strong>{sample.bank}</strong>
+          </span>
+          <span className="variance">
+            Difference<strong>{sample.difference}</strong>
+          </span>
+          <span className="breakdown">
+            <span>View breakdown</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </span>
+        </button>
         <div className="sr" aria-live="polite">
           {chapters[current].name}. {chapters[current].copy}
         </div>
