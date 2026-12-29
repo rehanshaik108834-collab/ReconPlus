@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowUpRight, Moon, ReceiptText, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { chapters, sample } from './story-data'
 import { makeScene } from './receipt-scene'
 import brand from './brand.svg'
@@ -280,27 +280,6 @@ function Story() {
           </div>
           <canvas aria-hidden="true" ref={canvas} width="900" height="900" />
         </main>
-        <button className="settlement" aria-haspopup="dialog" onClick={inspect}>
-          <span className="order">
-            <ReceiptText aria-hidden="true" size={26} strokeWidth={1.5} />
-            <span>
-              Simulated order<strong>#10482</strong>
-            </span>
-          </span>
-          <span>
-            Expected payout<strong>{sample.expected}</strong>
-          </span>
-          <span>
-            Bank deposit<strong>{sample.bank}</strong>
-          </span>
-          <span className="variance">
-            Difference<strong>{sample.difference}</strong>
-          </span>
-          <span className="breakdown">
-            <span>View breakdown</span>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </span>
-        </button>
         <div className="sr" aria-live="polite">
           {chapters[current].name}. {chapters[current].copy}
         </div>

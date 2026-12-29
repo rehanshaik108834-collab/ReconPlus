@@ -18,7 +18,7 @@ body {
   overflow: clip;
   overflow-clip-margin: 6px;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(90%, 1600px);
   margin: auto;
 }
@@ -383,87 +383,9 @@ summary {
 .theme-toggle:hover {
   background: var(--color-hover);
 }
-.settlement {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr auto;
-  width: 100%;
-  min-height: clamp(82px, 11svh, 108px);
-  border-top: 1px solid var(--hair);
-  text-align: left;
-  color: var(--color-muted);
-  font-weight: 450;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-.settlement strong {
-  display: block;
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
-  color: var(--color-ink);
-  font-weight: 590;
-  letter-spacing: -0.035em;
-}
-.settlement .variance strong {
-  color: var(--color-accent);
-}
-.order,
-.breakdown {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.breakdown {
-  font-weight: 560;
-  color: var(--color-ink);
-}
-.settlement:hover {
-  color: var(--color-muted);
-}
-.settlement:hover .breakdown {
-  color: var(--color-accent);
-}
-.settlement:focus-visible {
-  outline-offset: -3px;
-}
-@media (max-width: 940px) {
-  .breakdown span {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  .settlement {
-    grid-template-columns: 1.2fr 1fr 1fr auto;
-    min-height: 76px;
-    font-size: 0.6875rem;
-    gap: 4px;
-  }
-  .settlement strong {
-    font-size: 0.9375rem;
-  }
-  .order {
-    display: none;
-  }
-}
 @media (max-width: 375px) {
-  .settlement {
-    font-size: 0.625rem;
-  }
-  .settlement strong {
-    font-size: 0.8125rem;
-  }
   header .action {
     gap: 4px;
-  }
-}
-.reading .settlement {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  padding: 1rem 0;
-  gap: 1rem;
-}
-@media (max-height: 610px) {
-  .journey:not(.reading) .settlement {
-    display: none;
   }
 }
 .source-link {
