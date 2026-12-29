@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1eb" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#20211e" media="(prefers-color-scheme:dark)"><title>ReconPlus · Dashboard walkthrough</title>
+<style>
+:root{color-scheme:light dark;--paper:#f3f1eb;--ink:#20211e;--accent:#a53110}
+@media(prefers-color-scheme:dark){:root{--paper:#20211e;--ink:#f3f1eb;--accent:#ff9875}}
+body{overflow-wrap:anywhere;margin:auto;width:min(90%,1050px);background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent);padding:10px 0}
+a,summary{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-underline-offset:4px;cursor:pointer}
+summary{display:list-item;line-height:2.8}
+a:hover,summary:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1{font-size:clamp(2rem,5vw,4.5rem);line-height:1;letter-spacing:-.06em;text-wrap:balance;margin:.22em 0 .45em}
+em{font-family:Georgia,serif;font-weight:400;color:var(--accent)}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;max-height:65svh;background:#141412}
+p{max-width:66ch}
+small{display:block;margin-top:2rem;font: .85rem monospace;color:var(--accent)}
+details{margin-bottom:3rem}
+</style>
+</head>
+<body>
+<nav><a href="./index.html">← ReconPlus</a><a href="https://github.com/rehanshaik108834-collab/ReconPlus">View source ↗</a></nav>
+<main>
+<small>Recorded demo / 59 seconds / Simulated payments</small>
+<h1>Inside the <em>dashboard</em></h1>
+<video poster="./held.png" controls playsinline preload="metadata" aria-label="Captioned ReconPlus dashboard walkthrough" src="./demo.mp4"></video>
+<p>Follow a ₹1,200 payment through a missed confirmation, a payout hold and a one-paisa correction.</p>
+<details><summary>Read the walkthrough</summary>
+<p>ReconPlus checks the original payment with the provider after a confirmation goes missing. The customer pays once. After ₹24 in fees and ₹4.32 in tax, the expected deposit is ₹1,171.68.</p>
+<p>Finance refunds ₹0.01. The bank correctly credits ₹1,171.67, but the provider report leaves out the refund. ReconPlus holds the payout for review. The corrected report includes the refund and matches the deposit. A second comparison preserves all five journal IDs without adding entries.</p>
+</details>
+<a href="https://github.com/rehanshaik108834-collab/ReconPlus/releases/tag/v1.0.0">Download the recording and project ↗</a>
+</main>
+</body>
+</html>
+
+
