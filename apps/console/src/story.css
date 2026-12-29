@@ -18,7 +18,7 @@ body {
   overflow: clip;
   overflow-clip-margin: 6px;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(90%, 1600px);
   margin: auto;
 }
@@ -64,6 +64,7 @@ summary:hover {
   z-index: 3;
 }
 header,
+nav,
 .actions {
   display: flex;
   align-items: center;
@@ -107,6 +108,12 @@ article {
 article[inert] {
   opacity: 0;
   pointer-events: none;
+}
+.demo,
+nav span {
+  font:
+    0.75rem/1.4 Consolas,
+    monospace;
 }
 .caption {
   font:
@@ -161,6 +168,44 @@ canvas {
   height: auto;
   justify-self: center;
 }
+nav [aria-current] span {
+  color: var(--hot);
+}
+
+nav {
+  height: clamp(68px, 11svh, 96px);
+  border-top: 1px solid var(--hair);
+  position: relative;
+  justify-content: space-between;
+}
+.meter {
+  position: absolute;
+  top: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--color-brand);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+nav button {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+nav b {
+  font-weight: 450;
+}
+nav [aria-current] {
+  color: var(--color-ink);
+}
+nav [aria-current] b {
+  font-weight: 650;
+}
+.next {
+  width: 44px;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  font-size: 1.25rem;
+}
 dialog {
   margin: auto;
   background: var(--color-surface);
@@ -206,7 +251,11 @@ summary {
   font-weight: 600;
 }
 @media (max-width: 1000px) {
+  .demo {
+    display: none;
+  }
   header,
+  nav,
   .actions {
     gap: 12px;
   }
@@ -269,7 +318,23 @@ summary {
     object-fit: contain;
   }
 }
+@media (max-width: 760px) {
+  nav {
+    height: 60px;
+    gap: 0;
+  }
+  nav button {
+    min-width: 32px;
+    font-size: 0.75rem;
+  }
+  nav button:not([aria-current]) b {
+    display: none;
+  }
+}
 @media (max-width: 375px) {
+  nav button {
+    min-width: 28px;
+  }
   header {
     gap: 6px;
     font-size: 0.6875rem;
@@ -288,7 +353,8 @@ summary {
   }
 }
 @media (max-height: 610px) and (min-width: 761px) {
-  header {
+  header,
+  nav {
     height: 52px;
   }
   article :is(h1, h2) {
@@ -339,6 +405,7 @@ summary {
   flex-wrap: wrap;
   padding: 12px 0;
 }
+.reading nav,
 .reading .sr {
   display: none;
 }

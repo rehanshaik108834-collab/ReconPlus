@@ -364,7 +364,8 @@ async function verifyStory() {
   }
   page.on('request', record)
   await visit('/')
-  assert.equal(await page.locator('nav, .motion, .play, .meter').count(), 0)
+  assert.equal(await page.locator('.motion, .play, .settlement').count(), 0)
+  assert.equal(await page.locator('nav button').count(), 7)
   await page.keyboard.press('ArrowRight')
   await page.locator('article:nth-child(2)[aria-hidden="false"]').waitFor()
   await page.emulateMedia({ reducedMotion: 'reduce' })

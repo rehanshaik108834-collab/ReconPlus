@@ -86,6 +86,7 @@ function Story() {
       }
       return
     }
+    const meter = screen.querySelector<HTMLElement>('.meter')!
     let frame = 0,
       previous = 0,
       tilt = 0,
@@ -141,6 +142,7 @@ function Story() {
           .querySelector<HTMLElement>('main')
           ?.focus({ preventScroll: true })
       select(index)
+      meter.style.transform = 'scaleX(' + p / last + ')'
       paint(p, tilt)
       if (p !== target || tilt !== (still ? 0 : pointer)) queue()
     }
@@ -280,6 +282,27 @@ function Story() {
           </div>
           <canvas aria-hidden="true" ref={canvas} width="900" height="900" />
         </main>
+        <nav aria-label="Story chapters">
+          <div className="meter" />
+          <span className="demo">Demo / #10482</span>
+          {chapters.map((c, i) => (
+            <button
+              key={c.name}
+              aria-label={'0' + (i + 1) + ' ' + c.name}
+              aria-current={current === i ? 'step' : undefined}
+              onClick={() => jump(i)}
+            >
+              <span>0{i + 1}</span> <b>{c.name}</b>
+            </button>
+          ))}
+          <button
+            className="next"
+            aria-label={current === last ? 'Restart' : 'Next chapter'}
+            onClick={() => jump((current + 1) % chapters.length)}
+          >
+            {current === last ? '↺' : '↓'}
+          </button>
+        </nav>
         <div className="sr" aria-live="polite">
           {chapters[current].name}. {chapters[current].copy}
         </div>
