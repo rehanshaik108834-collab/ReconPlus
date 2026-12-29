@@ -21,7 +21,6 @@ function Story() {
   const [current, select] = useState(0)
   const [still, reduce] = useState(preference.matches)
   const [reading, setReading] = useState(false)
-  const [playing, play] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -37,7 +36,6 @@ function Story() {
         innerWidth < 320 ||
         (innerWidth <= 760 && innerHeight < 520)
       setReading(compact)
-      if (compact) play(false)
     }
     const watcher = new ResizeObserver(update)
     watcher.observe(probe)
@@ -45,7 +43,6 @@ function Story() {
     update()
     const change = () => {
       reduce(preference.matches)
-      play(false)
     }
     preference.addEventListener('change', change)
     return () => {
@@ -68,7 +65,6 @@ function Story() {
       }
       return
     }
-    const meter = screen.querySelector<HTMLElement>('.meter')!
     let frame = 0,
       previous = 0,
       tilt = 0,
@@ -82,13 +78,18 @@ function Story() {
     function render(time: number) {
       frame = 0
       if (needsLayout) {
-        if (step !== 1 && destination === null) destination = progress.current
+        const nextStep = Math.max(
+          1,
+          (track.offsetHeight - screen.offsetHeight) / last,
+        )
+        if (step !== 1 && step !== nextStep && destination === null)
+          destination = progress.current
         const size = Math.min(
           1400,
           Math.round(surface.clientWidth * Math.min(2, devicePixelRatio)),
         )
         if (size !== surface.width) surface.width = surface.height = size
-        step = Math.max(1, (track.offsetHeight - screen.offsetHeight) / last)
+        step = nextStep
         needsLayout = false
       }
       const target = destination ?? Math.max(0, Math.min(last, scrollY / step))
@@ -119,7 +120,6 @@ function Story() {
           .querySelector<HTMLElement>('main')
           ?.focus({ preventScroll: true })
       select(index)
-      meter.style.transform = 'scaleX(' + p / last + ')'
       paint(p, tilt)
       if (p !== target || tilt !== (still ? 0 : pointer)) queue()
     }
@@ -133,7 +133,6 @@ function Story() {
     }
     function interrupt() {
       destination = null
-      play(false)
       queue()
     }
     function move(e: PointerEvent) {
@@ -193,20 +192,10 @@ function Story() {
       controller.abort()
     }
   }, [still, reading])
-  useEffect(() => {
-    if (!playing) return
-    const id = setTimeout(() => {
-      if (current === last) play(false)
-      else go.current(current + 1)
-    }, 6400)
-    return () => clearTimeout(id)
-  }, [playing, current])
   function jump(i: number) {
-    play(false)
     go.current(i)
   }
   function inspect() {
-    play(false)
     dialog.current?.showModal()
   }
   return (
@@ -218,7 +207,7 @@ function Story() {
     >
       <div className="screen" ref={stage}>
         <a className="skip" href="#story">
-          Skip to story
+          Skip to payment flow
         </a>
         <div className="measure" aria-hidden="true" />
         <header>
@@ -226,29 +215,6 @@ function Story() {
             <img alt="" src={brand} width="32" height="32" />
             ReconPlus
           </button>
-          <button
-            className="motion"
-            aria-pressed={still}
-            onClick={() => {
-              play(false)
-              reduce(!still)
-            }}
-          >
-            {still ? 'Enable motion' : 'Reduce motion'}
-          </button>
-          {!still && (
-            <button
-              className="play"
-              onClick={() => {
-                if (!playing && current === last) go.current(0)
-                if (playing) go.current(Math.round(progress.current))
-                play(!playing)
-              }}
-            >
-              <span aria-hidden="true">{playing ? 'Ⅱ' : '▶'}</span>
-              {playing ? 'Pause' : 'Play story'}
-            </button>
-          )}
           <DashboardLink />
         </header>
         <main id="story" tabIndex={-1}>
@@ -292,27 +258,6 @@ function Story() {
           </div>
           <canvas aria-hidden="true" ref={canvas} width="900" height="900" />
         </main>
-        <nav aria-label="Story chapters">
-          <div className="meter" />
-          <span className="demo">Demo / #10482</span>
-          {chapters.map((c, i) => (
-            <button
-              key={c.name}
-              aria-label={'0' + (i + 1) + ' ' + c.name}
-              aria-current={current === i ? 'step' : undefined}
-              onClick={() => jump(i)}
-            >
-              <span>0{i + 1}</span> <b>{c.name}</b>
-            </button>
-          ))}
-          <button
-            className="next"
-            aria-label={current === last ? 'Restart' : 'Next chapter'}
-            onClick={() => jump((current + 1) % chapters.length)}
-          >
-            {current === last ? '↺' : '↓'}
-          </button>
-        </nav>
         <div className="sr" aria-live="polite">
           {chapters[current].name}. {chapters[current].copy}
         </div>

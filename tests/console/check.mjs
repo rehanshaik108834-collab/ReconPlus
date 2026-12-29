@@ -364,31 +364,28 @@ async function verifyStory() {
   }
   page.on('request', record)
   await visit('/')
-  await button('Play story').click()
-  await button('Pause').click()
+  assert.equal(await page.locator('nav, .motion, .play, .meter').count(), 0)
   await page.keyboard.press('ArrowRight')
-  await page.locator('nav [aria-current][aria-label="02 Checkout"]').waitFor()
-  await button('Reduce motion').click()
-  await button('Enable motion').waitFor()
+  await page.locator('article:nth-child(2)[aria-hidden="false"]').waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.journey.still').waitFor()
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
-    for (const [index, label] of [
-      'Start',
-      'Checkout',
-      'Missing',
-      'Recovery',
-      'Bank',
-      'Review',
-    ].entries()) {
-      const chapter = '0' + (index + 1) + ' ' + label
-      await button(chapter).click()
+    await button('ReconPlus').click()
+    await page.locator('article:first-child[aria-hidden="false"]').waitFor()
+    for (let index = 0; index < 6; index++) {
+      await page.evaluate(
+        (step) => globalThis.scrollTo(0, step * globalThis.innerHeight),
+        index,
+      )
       await page
-        .locator('nav [aria-current][aria-label="' + chapter + '"]')
+        .locator('article:nth-child(' + (index + 1) + ')[aria-hidden="false"]')
         .waitFor()
       await checkWidth()
       assert.equal(await page.getByRole('article').count(), 1)
     }
   }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   const open = page.getByRole('button', { name: /Open case #10482/ })
   await open.click()
   const modal = page.getByRole('dialog')
@@ -416,7 +413,7 @@ async function verifyStory() {
   await page.locator('header a').click()
   await button('Sign in').waitFor()
   console.log(
-    'PASS public receipt story, chapters, exact amounts, keyboard, zoom, API isolation and protected dashboard',
+    'PASS public receipt flow, scroll navigation, exact amounts, keyboard, zoom, API isolation and protected dashboard',
   )
 }
 try {
