@@ -200,6 +200,10 @@ export function Experiments() {
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState('')
   const historyRef = useRef<HTMLElement>(null)
+  function showHistory() {
+    historyRef.current?.focus({ preventScroll: true })
+    historyRef.current?.scrollIntoView()
+  }
   const lock = useRef(false)
   const pending = useRef<Submission | null>(null)
   const data = q.data,
@@ -242,8 +246,7 @@ export function Experiments() {
       lock.current = false
       setBusy(false)
       if (!pending.current && window.matchMedia('(max-width:70rem)').matches) {
-        historyRef.current?.focus({ preventScroll: true })
-        historyRef.current?.scrollIntoView()
+        showHistory()
       }
     }
   }
@@ -270,6 +273,15 @@ export function Experiments() {
                 <h2>New experiment</h2>
                 <span>{data.remaining} of 5 left</span>
               </div>
+              {active && (
+                <button
+                  type="button"
+                  className="lab-jump"
+                  onClick={showHistory}
+                >
+                  View run history
+                </button>
+              )}
               <fieldset className="stack" disabled={busy || !data.canRun}>
                 <label>
                   Preset

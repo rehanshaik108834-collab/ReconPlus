@@ -382,7 +382,7 @@ function GuestEntry({ ended }: { ended: boolean }) {
         Five simulated payments · Five experiments · 10 minutes idle · 20
         minutes maximum
       </small>
-      <a href="/">← Back to the payment story</a>
+      <a href="/">← Back to ReconPlus</a>
     </section>
   )
 }
@@ -740,7 +740,7 @@ export function Access({ children }: { children: ReactNode }) {
         <Brand />
         <State q={q} />
         {document.documentElement.dataset.guest === 'true' && (
-          <a href="/">Back to the payment story</a>
+          <a href="/">Back to ReconPlus</a>
         )}
       </main>
     )

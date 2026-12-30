@@ -137,7 +137,13 @@
 .lab-compare .diff td {
   background: var(--color-tint);
 }
+.lab-jump {
+  display: none;
+}
 @media (max-width: 70rem) {
+  .lab-jump {
+    display: inline-flex;
+  }
   .lab-layout {
     grid-template-columns: 1fr;
   }

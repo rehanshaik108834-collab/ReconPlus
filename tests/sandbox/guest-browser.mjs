@@ -81,7 +81,7 @@ try {
   await shot(b, 'zoom')
   await button(b, 'Leave queue').click()
   await b.getByText(/You left the queue/).waitFor()
-  await b.getByRole('link', { name: /Back to the payment story/ }).click()
+  await b.getByRole('link', { name: /Back to ReconPlus/ }).click()
   await button(b, 'Open case ↗').click()
   await b.getByRole('dialog').waitFor()
   assert.equal((await b.request.get(origin + '/api/v1/overview')).status(), 401)
