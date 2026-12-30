@@ -2,13 +2,17 @@
 
 **Payment recovery and three-way reconciliation** · Node.js · TypeScript · React · PostgreSQL · Redpanda · Docker
 
-![ReconPlus payment story](docs/console/flow-1440.png)
+[Explore the interactive landing page](https://rehanshaik108834-collab.github.io/ReconPlus/) · [Watch the 59-second demo](https://rehanshaik108834-collab.github.io/ReconPlus/demo.html) · [Run the sandbox locally](portfolio/recovery.md)
 
-**Why did a ₹1,200 payment leave a merchant one paisa short on paper?**
+**A customer paid ₹1,200. The confirmation never arrived. Would you charge them again?**
 
-The customer paid once. The provider lost the confirmation. Later, its settlement report left out a refund. ReconPlus lets you trace both failures from checkout to the bank statement, correct the report and prove that replaying it leaves the books unchanged.
+ReconPlus checks the original payment with a simulated provider. Later, the provider reports a payout of ₹1,171.68, but the bank received ₹1,171.67. Trace the missing refund, correct the report and rerun the match to verify that the ledger stays unchanged.
 
-[Watch the captioned demo](portfolio/ReconPlus-demo.mp4) · [Trace the architecture](portfolio/architecture.md) · [Check the measurements](portfolio/evidence.md) · [Run and recover locally](portfolio/recovery.md)
+The public site includes the interactive payment flow and a captioned recording. The full sandbox runs locally with Docker. All transactions are simulated.
+
+[![Follow the last paisa from checkout to the bank statement](docs/console/flow-1440.png)](https://rehanshaik108834-collab.github.io/ReconPlus/)
+
+[Architecture walkthrough](portfolio/architecture.md) · [Benchmark results and limitations](portfolio/evidence.md) · [Download the recording](portfolio/ReconPlus-demo.mp4)
 
 ![The guided case holds a payout when the report and bank credit disagree](portfolio/held.png)
 
